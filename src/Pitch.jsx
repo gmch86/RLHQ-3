@@ -66,13 +66,11 @@ function getPitchOutline(arena, goal) {
     const corner = corners[i];
     const nextCorner = corners[(i + 1) % corners.length];
 
-    // Draw the rounded corner.
     path.push(
       `M ${corner.incoming.join(" ")}`,
       `A ${corner.radius} ${corner.radius} 0 0 1 ${corner.outgoing.join(" ")}`,
     );
 
-    // Draw the straight wall leading to the next corner.
     if (i === 0 || i === 4) {
       if (goal) {
         const y = i === 0 ? -goal.line_y : goal.line_y;
@@ -85,7 +83,6 @@ function getPitchOutline(arena, goal) {
         const wallLeft = Math.min(startX, endX);
         const wallRight = Math.max(startX, endX);
 
-        // Leave an opening between the goalposts.
         path.push(
           `M ${wallLeft} ${y} L ${leftPost} ${y}`,
           `M ${rightPost} ${y} L ${wallRight} ${y}`,
@@ -140,6 +137,20 @@ function Pitch({ arena, frame }) {
 
   // Standard Rocket League ball radius in Unreal Units.
   const ballRadius = 91.25;
+
+  // ==========================================
+  // PLAYER NAME SETTINGS
+  // ==========================================
+
+  const playerNameSize = 150;
+  const playerNameFont = "Arial, sans-serif";
+  const playerNameWeight = "bold";
+  const playerNameColour = "#ffffff";
+  const playerNameOutline = "#000000";
+  const playerNameOutlineWidth = 8;
+
+  // Distance between the name and the top of the car.
+  const playerNameOffset = 35;
 
   return (
     <svg
@@ -242,34 +253,51 @@ function Pitch({ arena, frame }) {
           return (
             <g
               key={`${player.id ?? "player"}-${index}`}
-              transform={`translate(${player.position.x} ${player.position.y}) rotate(${yaw})`}
+              transform={`translate(${player.position.x} ${player.position.y})`}
             >
-              {/* Car body */}
-              <rect
-                x={-carLength / 2}
-                y={-carWidth / 2}
-                width={carLength}
-                height={carWidth}
-                rx="18"
-                fill={playerColour}
-                stroke="white"
-                strokeWidth="12"
-              />
+              {/* Car body and direction indicator rotate together. */}
+              <g transform={`rotate(${yaw})`}>
+                <rect
+                  x={-carLength / 2}
+                  y={-carWidth / 2}
+                  width={carLength}
+                  height={carWidth}
+                  rx="18"
+                  fill={playerColour}
+                  stroke="white"
+                  strokeWidth="12"
+                />
 
-              {/* Front-facing indicator */}
-              <path
-                d={`
-                  M ${carLength / 2 - 55} ${-carWidth / 2 + 20}
-                  L ${carLength / 2 - 15} 0
-                  L ${carLength / 2 - 55} ${carWidth / 2 - 20}
-                `}
-                fill="white"
-                stroke="white"
-                strokeWidth="6"
-                strokeLinejoin="round"
-              />
+                <path
+                  d={`
+                    M ${carLength / 2 - 55} ${-carWidth / 2 + 20}
+                    L ${carLength / 2 - 15} 0
+                    L ${carLength / 2 - 55} ${carWidth / 2 - 20}
+                  `}
+                  fill="white"
+                  stroke="white"
+                  strokeWidth="6"
+                  strokeLinejoin="round"
+                />
+              </g>
 
-              <title>{player.name}</title>
+              {/* Player name stays horizontal. */}
+              <text
+                x="0"
+                y={-carWidth / 2 - playerNameOffset}
+                transform="rotate(-90)"
+                textAnchor="middle"
+                dominantBaseline="auto"
+                fill={playerNameColour}
+                fontSize={playerNameSize}
+                fontFamily={playerNameFont}
+                fontWeight={playerNameWeight}
+                stroke={playerNameOutline}
+                strokeWidth={playerNameOutlineWidth}
+                paintOrder="stroke"
+              >
+                {player.name}
+              </text>
             </g>
           );
         })}
