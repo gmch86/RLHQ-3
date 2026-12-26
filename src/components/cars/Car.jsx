@@ -8,7 +8,6 @@ import OctaneModel from "./OctaneModel";
 export default function Car({ player }) {
   const textRef = useRef();
 
-  // Keep the player name readable as the camera moves.
   useFrame(({ camera }) => {
     if (!textRef.current) return;
 
@@ -36,7 +35,7 @@ export default function Car({ player }) {
   return (
     <group position={[x, z, y]} quaternion={quaternion}>
       <group position={[FORWARD_OFFSET, HEIGHT_OFFSET, 0]} scale={1.4}>
-        <OctaneModel />
+        <OctaneModel team={player.team} />
       </group>
 
       <Billboard position={[FORWARD_OFFSET, HEIGHT_OFFSET + 55, 0]}>
