@@ -10,19 +10,6 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
 
   const players = getPlayers(replay);
 
-  // Calculate the live team scores from recorded goals.
-  const goalEvents = replay.goal_events ?? [];
-
-  const blueScore = goalEvents.filter(
-    (event) =>
-      event.frame <= frameIndex && event.scoring_team_is_team_0 === true,
-  ).length;
-
-  const orangeScore = goalEvents.filter(
-    (event) =>
-      event.frame <= frameIndex && event.scoring_team_is_team_0 === false,
-  ).length;
-
   const bluePlayers = [];
   const orangePlayers = [];
 
@@ -115,7 +102,6 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
 
       {[
         ["Boost", Math.round((stats.boost / 255) * 100)],
-        ["Reconstructed score", stats.score],
         ["Goals", stats.goals],
         ["Assists", stats.assists],
         ["Saves", stats.saves],
@@ -136,63 +122,6 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
 
   return (
     <div style={panelStyle}>
-      {/* Live match scoreboard */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: "24px",
-          padding: "18px",
-          marginBottom: "16px",
-          background: "#111827",
-          borderRadius: "10px",
-        }}
-      >
-        <div style={{ textAlign: "center" }}>
-          <div
-            style={{ color: "#60a5fa", fontSize: "12px", fontWeight: "bold" }}
-          >
-            BLUE
-          </div>
-          <div
-            style={{ color: "#60a5fa", fontSize: "32px", fontWeight: "bold" }}
-          >
-            {blueScore}
-          </div>
-        </div>
-
-        <div style={{ color: "#6b7280", fontSize: "18px", fontWeight: "bold" }}>
-          VS
-        </div>
-
-        <div style={{ textAlign: "center" }}>
-          <div
-            style={{ color: "#fb923c", fontSize: "12px", fontWeight: "bold" }}
-          >
-            ORANGE
-          </div>
-          <div
-            style={{ color: "#fb923c", fontSize: "32px", fontWeight: "bold" }}
-          >
-            {orangeScore}
-          </div>
-        </div>
-      </div>
-
-      {/* Score reconstruction disclaimer */}
-      <div
-        style={{
-          color: "#9ca3af",
-          fontSize: "11px",
-          textAlign: "center",
-          marginBottom: "14px",
-        }}
-      >
-        Player scores are reconstructed from available replay events and may
-        differ from the original in-game scores.
-      </div>
-
       {/* Orange team */}
       <div style={teamSectionStyle("#f97316")}>
         <div style={teamHeaderStyle("#fb923c")}>
