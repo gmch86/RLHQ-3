@@ -6,6 +6,7 @@ import init, {
   get_replay_frames_data,
 } from "@rlrml/subtr-actor";
 import { getGameFrame } from "./utils/replayHelpers";
+import Pitch from "./Pitch";
 
 import "./App.css";
 
@@ -49,17 +50,20 @@ function App() {
 
       // Extract the frame data.
       const replayFrames = get_replay_frames_data(replayData);
+      const firstGameFrame = getGameFrame(replayFrames, 0); // Temp
 
       //
-      const firstGameFrame = getGameFrame(replayFrames, 0);
-      console.log("First game frame:", firstGameFrame);
-      console.log("Arena data:", replayFrames.arena);
+      // Expose replay data for inspection in browser DevTools.
+      window.replayFrames = replayFrames;
+      window.replayMeta = replayMeta;
+      window.replayInfo = replayInfo;
       //
 
       setReplayInfo({
         replayInfo,
         replayMeta,
         firstFrame: firstGameFrame,
+        arena: replayFrames.arena,
       });
     } catch (err) {
       setError(err.message || "Failed to process replay.");
@@ -96,7 +100,12 @@ function App() {
 
             {error && <p>{error}</p>}
 
-            {replayInfo && <pre>{JSON.stringify(replayInfo, null, 2)}</pre>}
+            {replayInfo && (
+              <>
+                <Pitch arena={replayInfo.arena} />
+                <pre>{JSON.stringify(replayInfo.firstFrame, null, 2)}</pre>
+              </>
+            )}
 
             <button
               onClick={() => {
