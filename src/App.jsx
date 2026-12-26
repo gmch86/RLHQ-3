@@ -5,8 +5,10 @@ import init, {
   get_replay_meta,
   get_replay_frames_data,
 } from "@rlrml/subtr-actor";
+
 import { getGameFrame } from "./utils/replayHelpers";
-import Pitch from "./components/Pitch2D";
+import Pitch2D from "./components/Pitch2D";
+import Pitch3D from "./components/Pitch3D";
 
 import "./App.css";
 
@@ -16,6 +18,7 @@ function App() {
   const [replayFrames, setReplayFrames] = useState(null);
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [viewMode, setViewMode] = useState("2D");
   const [error, setError] = useState("");
 
   async function handleReplayUpload(event) {
@@ -103,7 +106,6 @@ function App() {
       });
     }, 1000 / 30);
 
-    // Clear the interval when playback stops or changes.
     return () => clearInterval(interval);
   }, [isPlaying, frameCount]);
 
@@ -114,7 +116,6 @@ function App() {
       return;
     }
 
-    // Restart from the beginning if already at the end.
     if (currentFrameIndex >= frameCount - 1) {
       setCurrentFrameIndex(0);
     }
@@ -154,7 +155,29 @@ function App() {
 
             {replayInfo && currentFrame && (
               <>
-                <Pitch arena={replayInfo.arena} frame={currentFrame} />
+                {/* Switch between the 2D and 3D views. */}
+                <div className="view-controls">
+                  <button
+                    onClick={() => setViewMode("2D")}
+                    disabled={viewMode === "2D"}
+                  >
+                    2D View
+                  </button>
+
+                  <button
+                    onClick={() => setViewMode("3D")}
+                    disabled={viewMode === "3D"}
+                  >
+                    3D View
+                  </button>
+                </div>
+
+                {/* Display the selected pitch view. */}
+                {viewMode === "2D" ? (
+                  <Pitch2D arena={replayInfo.arena} frame={currentFrame} />
+                ) : (
+                  <Pitch3D />
+                )}
 
                 {/* Playback controls */}
                 <div className="frame-controls">
@@ -187,6 +210,7 @@ function App() {
                 setReplayFrames(null);
                 setCurrentFrameIndex(0);
                 setIsPlaying(false);
+                setViewMode("2D");
                 setError("");
               }}
             >
