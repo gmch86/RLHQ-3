@@ -4,12 +4,18 @@ import { OrbitControls } from "@react-three/drei";
 import Arena from "./arena/Arena";
 import Ball from "./arena/Ball";
 import Cars from "./cars/Cars";
+import BoostPads3D from "./arena/boost/BoostPads3D";
 
 // ==========================================
 // 3D PITCH VIEW
 // ==========================================
 
-export default function Pitch3D({ frame }) {
+export default function Pitch3D({
+  frame,
+  boostPads,
+  boostPadEvents,
+  frameIndex,
+}) {
   return (
     <div
       style={{
@@ -32,6 +38,12 @@ export default function Pitch3D({ frame }) {
         <directionalLight position={[5000, 10000, 5000]} intensity={2} />
 
         <Arena />
+
+        <BoostPads3D
+          pads={boostPads}
+          events={boostPadEvents}
+          frameIndex={frameIndex}
+        />
 
         <Ball ball={frame?.ball} />
 

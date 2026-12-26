@@ -202,7 +202,12 @@ function App() {
                       visibility: viewMode === "3D" ? "visible" : "hidden",
                     }}
                   >
-                    <Pitch3D frame={currentFrame} />
+                    <Pitch3D
+                      frame={currentFrame}
+                      boostPads={replayFrames.boost_pads}
+                      boostPadEvents={replayFrames.boost_pad_events}
+                      frameIndex={currentFrameIndex}
+                    />
                   </div>
                 </div>
 
