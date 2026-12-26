@@ -3,7 +3,9 @@ import init, {
   validate_replay,
   get_replay_info,
   get_replay_meta,
+  get_replay_frames_data,
 } from "@rlrml/subtr-actor";
+import { getGameFrame } from "./utils/replayHelpers";
 
 import "./App.css";
 
@@ -42,10 +44,23 @@ function App() {
       }
 
       // Extract replay information and metadata.
-      const info = get_replay_info(replayData);
-      const meta = get_replay_meta(replayData);
+      const replayInfo = get_replay_info(replayData);
+      const replayMeta = get_replay_meta(replayData);
 
-      setReplayInfo({ info, meta });
+      // Extract the frame data.
+      const replayFrames = get_replay_frames_data(replayData);
+
+      //
+      const firstGameFrame = getGameFrame(replayFrames, 0);
+      console.log("First game frame:", firstGameFrame);
+      console.log("Arena data:", replayFrames.arena);
+      //
+
+      setReplayInfo({
+        replayInfo,
+        replayMeta,
+        firstFrame: firstGameFrame,
+      });
     } catch (err) {
       setError(err.message || "Failed to process replay.");
     }
