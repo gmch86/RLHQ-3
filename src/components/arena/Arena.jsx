@@ -1,16 +1,13 @@
 import ArenaFloor from "./ArenaFloor";
 import ArenaWalls from "./ArenaWalls";
-
-import { createArenaOutline, createArenaWallGeometry } from "./arenaGeometry";
+import ArenaLines from "./ArenaLines";
 
 export default function Arena() {
-  const outline = createArenaOutline();
-  const wallGeometry = createArenaWallGeometry(outline);
-
   return (
     <group>
-      <ArenaFloor outline={outline} />
-      <ArenaWalls geometry={wallGeometry} />
+      <ArenaFloor />
+      <ArenaWalls />
+      <ArenaLines />
     </group>
   );
 }

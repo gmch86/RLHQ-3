@@ -1,28 +1,27 @@
-import * as THREE from "three";
-
 // ==========================================
 // ARENA DIMENSIONS
 // ==========================================
 
-const HALF_WIDTH = 4096;
-const HALF_LENGTH = 5120;
+export const HALF_WIDTH = 4096;
+export const HALF_LENGTH = 5120;
 
-const WALL_HEIGHT = 2044;
-const WALL_THICKNESS = 40;
+export const WALL_HEIGHT = 2044;
 
-const CORNER_CUT_X = 1152;
-const CORNER_CUT_Y = 1152;
+export const CORNER_CUT_X = 1152;
+export const CORNER_CUT_Y = 1152;
 
-const SIDE_JOINT_RADIUS = 900;
-const END_JOINT_RADIUS = 900;
+export const SIDE_JOINT_RADIUS = 900;
+export const END_JOINT_RADIUS = 900;
 
-const GOAL_HALF_WIDTH = 892.755;
-const GOAL_HEIGHT = 642.775;
+export const GOAL_HALF_WIDTH = 892.755;
+export const GOAL_WIDTH = GOAL_HALF_WIDTH * 2;
+export const GOAL_HEIGHT = 642.775;
 
 // ==========================================
 // ROUNDED ARENA OUTLINE
 // ==========================================
 
+// Returns the arena boundary as [x, z] coordinate pairs.
 function getRoundedOutline() {
   const points = [
     [-HALF_WIDTH + CORNER_CUT_X, -HALF_LENGTH],
@@ -51,6 +50,7 @@ function getRoundedOutline() {
     const next = points[(i + 1) % points.length];
 
     const incoming = [point[0] - previous[0], point[1] - previous[1]];
+
     const outgoing = [next[0] - point[0], next[1] - point[1]];
 
     const incomingLength = Math.hypot(...incoming);
@@ -77,15 +77,13 @@ function getRoundedOutline() {
       incomingPoint[1] + incomingUnit[0] * radius,
     ];
 
-    return { incomingPoint, centre, turn };
+    return { incomingPoint, centre, turn, radius };
   });
 
   const outline = [];
   const segmentsPerRadian = 16;
 
-  for (let i = 0; i < corners.length; i++) {
-    const corner = corners[i];
-
+  for (const corner of corners) {
     const startAngle = Math.atan2(
       corner.incomingPoint[1] - corner.centre[1],
       corner.incomingPoint[0] - corner.centre[0],
@@ -99,8 +97,8 @@ function getRoundedOutline() {
       const angle = startAngle + corner.turn * (j / segmentCount);
 
       outline.push([
-        corner.centre[0] + Math.cos(angle) * radii[i],
-        corner.centre[1] + Math.sin(angle) * radii[i],
+        corner.centre[0] + Math.cos(angle) * corner.radius,
+        corner.centre[1] + Math.sin(angle) * corner.radius,
       ]);
     }
   }
@@ -109,9 +107,11 @@ function getRoundedOutline() {
 }
 
 // ==========================================
-// ADD GOAL BOUNDARIES TO OUTLINE
+// GOAL OPENINGS
 // ==========================================
 
+// Adds the two goal edges to the back-wall outline.
+// This allows the wall component to leave the goal openings clear.
 function addGoalBoundaries(outline) {
   const result = [];
   const epsilon = 0.001;
@@ -146,205 +146,12 @@ function addGoalBoundaries(outline) {
 }
 
 // ==========================================
-// CONTINUOUS PERIMETER WALL GEOMETRY
+// SHARED ARENA COORDINATES
 // ==========================================
 
-function createWallGeometry(points) {
-  const halfThickness = WALL_THICKNESS / 2;
-  const left = [];
-  const right = [];
+// Used by both ArenaFloor and ArenaWalls.
+// Coordinates are [x, z], not Three.js Vector3 objects.
 
-  for (let i = 0; i < points.length; i++) {
-    const previous = points[(i - 1 + points.length) % points.length];
-    const next = points[(i + 1) % points.length];
-
-    const previousDx = points[i][0] - previous[0];
-    const previousDz = points[i][1] - previous[1];
-
-    const nextDx = next[0] - points[i][0];
-    const nextDz = next[1] - points[i][1];
-
-    const previousLength = Math.hypot(previousDx, previousDz);
-    const nextLength = Math.hypot(nextDx, nextDz);
-
-    const previousNormal = [
-      -previousDz / previousLength,
-      previousDx / previousLength,
-    ];
-
-    const nextNormal = [-nextDz / nextLength, nextDx / nextLength];
-
-    const combined = [
-      previousNormal[0] + nextNormal[0],
-      previousNormal[1] + nextNormal[1],
-    ];
-
-    const combinedLength = Math.hypot(...combined);
-
-    const normal =
-      combinedLength > 0.0001
-        ? combined.map((v) => v / combinedLength)
-        : nextNormal;
-
-    const denominator = normal[0] * nextNormal[0] + normal[1] * nextNormal[1];
-
-    const offset =
-      Math.abs(denominator) > 0.0001
-        ? Math.min(halfThickness / Math.abs(denominator), halfThickness * 4)
-        : halfThickness;
-
-    left.push([
-      points[i][0] + normal[0] * offset,
-      points[i][1] + normal[1] * offset,
-    ]);
-
-    right.push([
-      points[i][0] - normal[0] * offset,
-      points[i][1] - normal[1] * offset,
-    ]);
-  }
-
-  const vertices = [];
-
-  function addTriangle(a, b, c) {
-    vertices.push(...a, ...b, ...c);
-  }
-
-  function addQuad(a, b, c, d) {
-    addTriangle(a, b, c);
-    addTriangle(a, c, d);
-  }
-
-  function point3(point, height) {
-    return [point[0], height, point[1]];
-  }
-
-  function getBottomHeight(start, end) {
-    const middleX = (start[0] + end[0]) / 2;
-    const middleZ = (start[1] + end[1]) / 2;
-
-    const isGoalOpening =
-      Math.abs(Math.abs(middleZ) - HALF_LENGTH) < 0.001 &&
-      Math.abs(middleX) < GOAL_HALF_WIDTH;
-
-    return isGoalOpening ? GOAL_HEIGHT : 0;
-  }
-
-  const bottomHeights = [];
-
-  for (let i = 0; i < points.length; i++) {
-    const nextIndex = (i + 1) % points.length;
-    bottomHeights.push(getBottomHeight(points[i], points[nextIndex]));
-  }
-
-  for (let i = 0; i < points.length; i++) {
-    const nextIndex = (i + 1) % points.length;
-
-    const bottom = bottomHeights[i];
-
-    const bottomLeftStart = point3(left[i], bottom);
-    const bottomLeftEnd = point3(left[nextIndex], bottom);
-
-    const bottomRightStart = point3(right[i], bottom);
-    const bottomRightEnd = point3(right[nextIndex], bottom);
-
-    const topLeftStart = point3(left[i], WALL_HEIGHT);
-    const topLeftEnd = point3(left[nextIndex], WALL_HEIGHT);
-
-    const topRightStart = point3(right[i], WALL_HEIGHT);
-    const topRightEnd = point3(right[nextIndex], WALL_HEIGHT);
-
-    addQuad(bottomLeftStart, bottomLeftEnd, topLeftEnd, topLeftStart);
-    addQuad(bottomRightEnd, bottomRightStart, topRightStart, topRightEnd);
-    addQuad(topLeftStart, topLeftEnd, topRightEnd, topRightStart);
-    addQuad(bottomRightStart, bottomRightEnd, bottomLeftEnd, bottomLeftStart);
-
-    const previousBottom =
-      bottomHeights[(i - 1 + points.length) % points.length];
-
-    if (bottom !== previousBottom) {
-      const lower = Math.min(bottom, previousBottom);
-      const upper = Math.max(bottom, previousBottom);
-
-      const a = point3(left[i], lower);
-      const b = point3(right[i], lower);
-      const c = point3(right[i], upper);
-      const d = point3(left[i], upper);
-
-      const reverseWinding = points[i][0] * points[i][1] < 0;
-
-      if (reverseWinding) {
-        addQuad(d, c, b, a);
-      } else {
-        addQuad(a, b, c, d);
-      }
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(vertices, 3),
-  );
-
-  geometry.computeVertexNormals();
-
-  // Explicit bounds for reliable camera frustum culling.
-  geometry.boundingSphere = new THREE.Sphere(
-    new THREE.Vector3(0, WALL_HEIGHT / 2, 0),
-    Math.sqrt(HALF_WIDTH ** 2 + HALF_LENGTH ** 2 + (WALL_HEIGHT / 2) ** 2) +
-      WALL_THICKNESS * 2,
-  );
-
-  return geometry;
-}
-
-// ==========================================
-// EXPORTED ARENA FUNCTIONS
-// ==========================================
-
-export function createArenaOutline() {
+export function getArenaOutline() {
   return addGoalBoundaries(getRoundedOutline());
-}
-
-export function createArenaWallGeometry(outline) {
-  return createWallGeometry(outline);
-}
-
-// ==========================================
-// GOAL RIM GEOMETRY
-// ==========================================
-
-export function createGoalRimGeometry() {
-  const vertices = [];
-
-  function addLine(start, end) {
-    vertices.push(...start, ...end);
-  }
-
-  for (const sign of [-1, 1]) {
-    const z = sign * (HALF_LENGTH + 1);
-
-    const left = -GOAL_HALF_WIDTH;
-    const right = GOAL_HALF_WIDTH;
-
-    // Left upright.
-    addLine([left, 0, z], [left, GOAL_HEIGHT, z]);
-
-    // Top of goal.
-    addLine([left, GOAL_HEIGHT, z], [right, GOAL_HEIGHT, z]);
-
-    // Right upright.
-    addLine([right, GOAL_HEIGHT, z], [right, 0, z]);
-  }
-
-  const geometry = new THREE.BufferGeometry();
-
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(vertices, 3),
-  );
-
-  return geometry;
 }
