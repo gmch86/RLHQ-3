@@ -37,6 +37,7 @@ function App() {
       setReplayFrames(null);
       setCurrentFrameIndex(0);
       setIsPlaying(false);
+      setViewMode("2D");
       setReplayFile(file);
 
       // Initialise the WebAssembly parser.
@@ -172,12 +173,32 @@ function App() {
                   </button>
                 </div>
 
-                {/* Display the selected pitch view. */}
-                {viewMode === "2D" ? (
-                  <Pitch2D arena={replayInfo.arena} frame={currentFrame} />
-                ) : (
-                  <Pitch3D frame={currentFrame} />
-                )}
+                {/* Both views remain mounted in the same layout. */}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateAreas: '"view"',
+                    width: "100%",
+                  }}
+                >
+                  <div
+                    style={{
+                      gridArea: "view",
+                      visibility: viewMode === "2D" ? "visible" : "hidden",
+                    }}
+                  >
+                    <Pitch2D arena={replayInfo.arena} frame={currentFrame} />
+                  </div>
+
+                  <div
+                    style={{
+                      gridArea: "view",
+                      visibility: viewMode === "3D" ? "visible" : "hidden",
+                    }}
+                  >
+                    <Pitch3D frame={currentFrame} />
+                  </div>
+                </div>
 
                 {/* Playback controls */}
                 <div className="frame-controls">
