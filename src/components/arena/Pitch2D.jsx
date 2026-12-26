@@ -1,5 +1,6 @@
-import BoostPads2D from "./arena/boost/BoostPads2D.jsx";
-import { PITCH_2D_COLORS } from "./arena/arenaColors.js";
+import BoostPads2D from "./boost/BoostPads2D.jsx";
+import { PITCH_2D_COLORS } from "./arenaColors.js";
+import Cars from "../cars/Cars.jsx";
 
 function getPitchOutline(arena, goal) {
   const halfWidth = arena.side_wall_x;
@@ -89,55 +90,6 @@ function getPitchOutline(arena, goal) {
   return path.join(" ");
 }
 
-function getYawDegrees(rotation) {
-  if (!rotation) return 0;
-
-  const { x, y, z, w } = rotation;
-  const yaw = Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
-
-  return (yaw * 180) / Math.PI;
-}
-
-// Extract identifiers while preserving their platform names.
-function getIdentityIdentifiers(identity) {
-  if (!identity || typeof identity !== "object") return [];
-
-  const identifiers = [];
-
-  for (const [platform, value] of Object.entries(identity)) {
-    if (typeof value === "string" || typeof value === "number") {
-      identifiers.push([platform, String(value).toLowerCase()]);
-    } else if (value && typeof value === "object") {
-      for (const [key, nestedValue] of Object.entries(value)) {
-        if (
-          typeof nestedValue === "string" ||
-          typeof nestedValue === "number"
-        ) {
-          identifiers.push([
-            `${platform}.${key}`,
-            String(nestedValue).toLowerCase(),
-          ]);
-        }
-      }
-    }
-  }
-
-  return identifiers;
-}
-
-// Compare the actual player identity against the demolition victim identity.
-function isDemolitionVictim(player, demolition) {
-  const playerIdentifiers = getIdentityIdentifiers(player.identity);
-  const victimIdentifiers = getIdentityIdentifiers(demolition.victim);
-
-  return playerIdentifiers.some(([playerPlatform, playerId]) =>
-    victimIdentifiers.some(
-      ([victimPlatform, victimId]) =>
-        playerPlatform === victimPlatform && playerId === victimId,
-    ),
-  );
-}
-
 function DemolitionExplosion2D({ demolition, frameIndex }) {
   const elapsed = frameIndex - demolition.frame;
   const duration = 36;
@@ -155,7 +107,6 @@ function DemolitionExplosion2D({ demolition, frameIndex }) {
       opacity={opacity}
       pointerEvents="none"
     >
-      {/* Expanding shockwave ring */}
       <circle
         r={size * 1.15}
         fill="none"
@@ -164,7 +115,6 @@ function DemolitionExplosion2D({ demolition, frameIndex }) {
         opacity={0.8}
       />
 
-      {/* Radial glow */}
       <circle
         r={size * 0.65}
         fill={PITCH_2D_COLORS.demolitionMiddle}
@@ -205,18 +155,6 @@ function Pitch({
   const viewWidth = halfLength * 2 + viewMargin * 2;
   const viewHeight = halfWidth * 2 + 200;
 
-  const carScale = 2;
-  const carLength = 118.01;
-  const carWidth = 84.2;
-  const carForwardOffset = 13.88;
-
-  const markerInset = 20;
-  const markerWidth = 10;
-  const markerHeight = carWidth * 0.65;
-
-  const playerNameSize = 150;
-  const playerNameOffset = 35;
-
   const activeDemolitions = demolishInfos.filter(
     (demo) => frameIndex >= demo.frame,
   );
@@ -233,7 +171,6 @@ function Pitch({
       }}
     >
       <g transform="rotate(90)">
-        {/* Pitch outline */}
         <path
           d={pitchOutline}
           fill={PITCH_2D_COLORS.floor}
@@ -242,7 +179,6 @@ function Pitch({
           strokeLinejoin="round"
         />
 
-        {/* Goal markings */}
         {goal && (
           <>
             {[-1, 1].map((end) =>
@@ -261,7 +197,6 @@ function Pitch({
           </>
         )}
 
-        {/* Centre line */}
         <line
           x1={-halfWidth}
           y1="0"
@@ -271,7 +206,6 @@ function Pitch({
           strokeWidth="20"
         />
 
-        {/* Centre circle */}
         <circle
           cx="0"
           cy="0"
@@ -287,67 +221,15 @@ function Pitch({
           frameIndex={frameIndex}
         />
 
-        {frame?.players.map((player, index) => {
-          const hasDemolition = activeDemolitions.some((demo) =>
-            isDemolitionVictim(player, demo),
-          );
+        {/* All player cars are managed by the shared Cars component. */}
+        <Cars
+          mode="2d"
+          players={frame?.players}
+          demolishInfos={demolishInfos}
+          frameIndex={frameIndex}
+        />
 
-          // Hide the car while the replay marks it as sleeping.
-          if (hasDemolition && player.sleeping) return null;
-
-          const playerColour =
-            player.team === 0
-              ? PITCH_2D_COLORS.blueTeam
-              : PITCH_2D_COLORS.orangeTeam;
-
-          const yaw = getYawDegrees(player.rotation);
-
-          return (
-            <g
-              key={`${player.id ?? "player"}-${index}`}
-              transform={`translate(${player.position.x} ${player.position.y}) scale(${carScale})`}
-            >
-              <g transform={`rotate(${yaw})`}>
-                <rect
-                  x={carForwardOffset - carLength / 2}
-                  y={-carWidth / 2}
-                  width={carLength}
-                  height={carWidth}
-                  fill={playerColour}
-                  stroke={PITCH_2D_COLORS.playerOutline}
-                  strokeWidth="6"
-                />
-
-                <line
-                  x1={carForwardOffset + carLength / 2 - markerInset}
-                  y1={-markerHeight / 2}
-                  x2={carForwardOffset + carLength / 2 - markerInset}
-                  y2={markerHeight / 2}
-                  stroke={PITCH_2D_COLORS.playerOutline}
-                  strokeWidth={markerWidth}
-                  strokeLinecap="round"
-                />
-              </g>
-
-              <text
-                x="0"
-                y={-carWidth / 2 - playerNameOffset}
-                transform="rotate(-90)"
-                textAnchor="middle"
-                fill={PITCH_2D_COLORS.playerOutline}
-                fontSize={playerNameSize}
-                fontFamily="Arial, sans-serif"
-                fontWeight="bold"
-                stroke="black"
-                strokeWidth="8"
-                paintOrder="stroke"
-              >
-                {player.name}
-              </text>
-            </g>
-          );
-        })}
-
+        {/* 2D demolition explosions */}
         {activeDemolitions.map((demo, index) => (
           <DemolitionExplosion2D
             key={`${demo.frame}-${index}`}

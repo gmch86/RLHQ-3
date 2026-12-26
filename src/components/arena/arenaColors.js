@@ -50,7 +50,7 @@ export const PITCH_2D_COLORS = {
 
 export const ARENA_MATERIALS = {
   // Wall appearance
-  wallOpacity: 0.5,
+  wallOpacity: 0.8,
   wallMetalness: 0,
   wallRoughness: 1,
 

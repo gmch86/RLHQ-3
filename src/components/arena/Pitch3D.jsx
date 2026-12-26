@@ -1,13 +1,13 @@
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 
-import Arena from "./arena/Arena";
-import Ball from "./arena/Ball";
-import Cars from "./cars/Cars";
-import BoostPads3D from "./arena/boost/BoostPads3D";
-import BroadcastCamControls from "./cameras/BroadcastCamControls";
-import BroadcastCamera from "./cameras/BroadcastCamera";
-import AutoDirector from "./cameras/AutoDirector";
+import Arena from "./Arena";
+import Ball from "./Ball";
+import Cars from "../cars/Cars";
+import BoostPads3D from "./boost/BoostPads3D";
+import BroadcastCamControls from "../cameras/BroadcastCamControls";
+import BroadcastCamera from "../cameras/BroadcastCamera";
+import AutoDirector from "../cameras/AutoDirector";
 
 export default function Pitch3D({
   frame,
@@ -75,7 +75,12 @@ export default function Pitch3D({
           />
 
           <Ball ball={frame?.ball} />
-          <Cars players={frame?.players} />
+          <Cars
+            mode="3d"
+            players={frame?.players}
+            demolishInfos={frame?.demolish_infos}
+            frameIndex={frameIndex}
+          />
 
           <AutoDirector
             frame={frame}
