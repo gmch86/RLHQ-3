@@ -1,5 +1,6 @@
-import { Canvas } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { OrbitControls, Text, Billboard } from "@react-three/drei";
+import { useRef } from "react";
 import * as THREE from "three";
 
 // ==========================================
@@ -186,6 +187,7 @@ function getWallSegments(outline) {
       if (sectionEnd <= sectionStart) continue;
 
       const first = [direction === 1 ? sectionStart : sectionEnd, start[1]];
+
       const second = [direction === 1 ? sectionEnd : sectionStart, start[1]];
 
       walls.push({
@@ -322,6 +324,22 @@ function Ball({ ball }) {
 // ==========================================
 
 function Car({ player }) {
+  const textRef = useRef();
+
+  // Adjust the name size whenever the camera moves.
+  useFrame(({ camera }) => {
+    if (!textRef.current) return;
+
+    // The camera starts approximately 15,000 units from the arena centre.
+    const cameraDistance = camera.position.length();
+
+    // Keep the original size at the default zoom.
+    // Increase the size more aggressively as the camera moves away.
+    const scale = Math.max(2, cameraDistance / 4000);
+
+    textRef.current.scale.setScalar(scale);
+  });
+
   if (!player?.position || !player?.rotation) {
     return null;
   }
@@ -367,6 +385,23 @@ function Car({ player }) {
         <boxGeometry args={[8, 4, WIDTH * 0.9]} />
         <meshBasicMaterial color="white" />
       </mesh>
+
+      {/* Player name */}
+      <Billboard
+        position={[FORWARD_OFFSET, HEIGHT_OFFSET + HEIGHT / 2 + 35, 0]}
+      >
+        <Text
+          ref={textRef}
+          fontSize={60}
+          color="white"
+          anchorX="center"
+          anchorY="bottom"
+          outlineWidth={3}
+          outlineColor="black"
+        >
+          {player.name}
+        </Text>
+      </Billboard>
     </group>
   );
 }
