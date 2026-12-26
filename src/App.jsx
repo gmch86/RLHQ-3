@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import init, {
   validate_replay,
   get_replay_info,
@@ -13,6 +13,9 @@ import "./App.css";
 function App() {
   const [replayFile, setReplayFile] = useState(null);
   const [replayInfo, setReplayInfo] = useState(null);
+  const [replayFrames, setReplayFrames] = useState(null);
+  const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [error, setError] = useState("");
 
   async function handleReplayUpload(event) {
@@ -28,6 +31,9 @@ function App() {
     try {
       setError("");
       setReplayInfo(null);
+      setReplayFrames(null);
+      setCurrentFrameIndex(0);
+      setIsPlaying(false);
       setReplayFile(file);
 
       // Initialise the WebAssembly parser.
@@ -48,26 +54,72 @@ function App() {
       const replayInfo = get_replay_info(replayData);
       const replayMeta = get_replay_meta(replayData);
 
-      // Extract the frame data.
+      // Extract all replay frames.
       const replayFrames = get_replay_frames_data(replayData);
-      const firstGameFrame = getGameFrame(replayFrames, 0); // Temp
 
-      //
+      // Store the extracted frames.
+      setReplayFrames(replayFrames);
+
       // Expose replay data for inspection in browser DevTools.
       window.replayFrames = replayFrames;
       window.replayMeta = replayMeta;
       window.replayInfo = replayInfo;
-      //
 
       setReplayInfo({
         replayInfo,
         replayMeta,
-        firstFrame: firstGameFrame,
         arena: replayFrames.arena,
       });
     } catch (err) {
       setError(err.message || "Failed to process replay.");
     }
+  }
+
+  // Calculate the total number of frames.
+  const frameCount = replayFrames
+    ? replayFrames.frame_data.metadata_frames.length
+    : 0;
+
+  // Get the currently selected frame.
+  const currentFrame = replayFrames
+    ? getGameFrame(replayFrames, currentFrameIndex)
+    : null;
+
+  // Automatically advance through the replay while playing.
+  useEffect(() => {
+    if (!isPlaying || frameCount === 0) return;
+
+    const interval = setInterval(() => {
+      setCurrentFrameIndex((previousIndex) => {
+        const nextIndex = previousIndex + 1;
+
+        // Stop at the final frame.
+        if (nextIndex >= frameCount) {
+          setIsPlaying(false);
+          return previousIndex;
+        }
+
+        return nextIndex;
+      });
+    }, 1000 / 30);
+
+    // Clear the interval when playback stops or changes.
+    return () => clearInterval(interval);
+  }, [isPlaying, frameCount]);
+
+  // Toggle playback.
+  function togglePlayback() {
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+
+    // Restart from the beginning if already at the end.
+    if (currentFrameIndex >= frameCount - 1) {
+      setCurrentFrameIndex(0);
+    }
+
+    setIsPlaying(true);
   }
 
   return (
@@ -100,10 +152,31 @@ function App() {
 
             {error && <p>{error}</p>}
 
-            {replayInfo && (
+            {replayInfo && currentFrame && (
               <>
-                <Pitch arena={replayInfo.arena} />
-                <pre>{JSON.stringify(replayInfo.firstFrame, null, 2)}</pre>
+                <Pitch arena={replayInfo.arena} frame={currentFrame} />
+
+                {/* Playback controls */}
+                <div className="frame-controls">
+                  <button onClick={togglePlayback}>
+                    {isPlaying ? "Pause" : "Play"}
+                  </button>
+
+                  <p>
+                    Frame {currentFrameIndex + 1} / {frameCount}
+                  </p>
+
+                  <input
+                    type="range"
+                    min="0"
+                    max={frameCount - 1}
+                    value={currentFrameIndex}
+                    onChange={(event) => {
+                      setIsPlaying(false);
+                      setCurrentFrameIndex(Number(event.target.value));
+                    }}
+                  />
+                </div>
               </>
             )}
 
@@ -111,6 +184,9 @@ function App() {
               onClick={() => {
                 setReplayFile(null);
                 setReplayInfo(null);
+                setReplayFrames(null);
+                setCurrentFrameIndex(0);
+                setIsPlaying(false);
                 setError("");
               }}
             >

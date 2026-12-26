@@ -82,10 +82,10 @@ function getPitchOutline(arena, goal) {
         const startX = corner.outgoing[0];
         const endX = nextCorner.incoming[0];
 
-        // Draw only the wall sections outside the goal opening.
         const wallLeft = Math.min(startX, endX);
         const wallRight = Math.max(startX, endX);
 
+        // Leave an opening between the goalposts.
         path.push(
           `M ${wallLeft} ${y} L ${leftPost} ${y}`,
           `M ${rightPost} ${y} L ${wallRight} ${y}`,
@@ -105,7 +105,18 @@ function getPitchOutline(arena, goal) {
   return path.join(" ");
 }
 
-function Pitch({ arena }) {
+// Convert the car's quaternion rotation into a yaw angle.
+function getYawDegrees(rotation) {
+  if (!rotation) return 0;
+
+  const { x, y, z, w } = rotation;
+
+  const yaw = Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+
+  return (yaw * 180) / Math.PI;
+}
+
+function Pitch({ arena, frame }) {
   if (!arena) return null;
 
   const halfWidth = arena.side_wall_x;
@@ -114,96 +125,167 @@ function Pitch({ arena }) {
   const goal = arena.goal?.Mouth;
 
   const goalMarkingLength = 150;
-  const viewMargin = goal ? goalMarkingLength + 100 : 100;
+  const goalDepth = 1200;
+  const viewMargin = goal ? goalDepth : 100;
 
   const pitchOutline = getPitchOutline(arena, goal);
+
+  // Horizontal viewBox dimensions.
+  const viewWidth = halfLength * 2 + viewMargin * 2;
+  const viewHeight = halfWidth * 2 + 200;
+
+  // Standardised car dimensions in Unreal Units.
+  const carLength = 250;
+  const carWidth = 125;
+
+  // Standard Rocket League ball radius in Unreal Units.
+  const ballRadius = 91.25;
 
   return (
     <svg
       viewBox={`
-        ${-halfWidth - 100}
         ${-halfLength - viewMargin}
-        ${halfWidth * 2 + 200}
-        ${halfLength * 2 + viewMargin * 2}
+        ${-halfWidth - 100}
+        ${viewWidth}
+        ${viewHeight}
       `}
       width="100%"
       style={{
         display: "block",
+        width: "100%",
+        maxWidth: "1200px",
+        margin: "0 auto",
         background: "#247a43",
         border: "2px solid white",
       }}
     >
-      {/* Arena perimeter with open goal entrances */}
-      <path
-        d={pitchOutline}
-        fill="none"
-        stroke="white"
-        strokeWidth="30"
-        strokeLinejoin="round"
-      />
+      {/* Rotate the pitch coordinate system by 90 degrees. */}
+      <g transform="rotate(90)">
+        {/* Arena perimeter with open goal entrances */}
+        <path
+          d={pitchOutline}
+          fill="none"
+          stroke="white"
+          strokeWidth="30"
+          strokeLinejoin="round"
+        />
 
-      {/* Goalpost markings */}
-      {goal && (
-        <>
-          {/* Top goal */}
-          <line
-            x1={-goal.half_width_x}
-            y1={-goal.line_y}
-            x2={-goal.half_width_x}
-            y2={-goal.line_y - goalMarkingLength}
-            stroke="white"
-            strokeWidth="20"
+        {/* Goalpost markings */}
+        {goal && (
+          <>
+            {/* Top goal */}
+            <line
+              x1={-goal.half_width_x}
+              y1={-goal.line_y}
+              x2={-goal.half_width_x}
+              y2={-goal.line_y - goalMarkingLength}
+              stroke="white"
+              strokeWidth="20"
+            />
+
+            <line
+              x1={goal.half_width_x}
+              y1={-goal.line_y}
+              x2={goal.half_width_x}
+              y2={-goal.line_y - goalMarkingLength}
+              stroke="white"
+              strokeWidth="20"
+            />
+
+            {/* Bottom goal */}
+            <line
+              x1={-goal.half_width_x}
+              y1={goal.line_y}
+              x2={-goal.half_width_x}
+              y2={goal.line_y + goalMarkingLength}
+              stroke="white"
+              strokeWidth="20"
+            />
+
+            <line
+              x1={goal.half_width_x}
+              y1={goal.line_y}
+              x2={goal.half_width_x}
+              y2={goal.line_y + goalMarkingLength}
+              stroke="white"
+              strokeWidth="20"
+            />
+          </>
+        )}
+
+        {/* Halfway line */}
+        <line
+          x1={-halfWidth}
+          y1="0"
+          x2={halfWidth}
+          y2="0"
+          stroke="white"
+          strokeWidth="20"
+        />
+
+        {/* Centre circle */}
+        <circle
+          cx="0"
+          cy="0"
+          r="1024"
+          fill="none"
+          stroke="white"
+          strokeWidth="20"
+        />
+
+        {/* Players */}
+        {frame?.players.map((player, index) => {
+          const playerColour = player.team === 0 ? "#3498ff" : "#ff8c32";
+
+          const yaw = getYawDegrees(player.rotation);
+
+          return (
+            <g
+              key={`${player.id ?? "player"}-${index}`}
+              transform={`translate(${player.position.x} ${player.position.y}) rotate(${yaw})`}
+            >
+              {/* Car body */}
+              <rect
+                x={-carLength / 2}
+                y={-carWidth / 2}
+                width={carLength}
+                height={carWidth}
+                rx="18"
+                fill={playerColour}
+                stroke="white"
+                strokeWidth="12"
+              />
+
+              {/* Front-facing indicator */}
+              <path
+                d={`
+                  M ${carLength / 2 - 55} ${-carWidth / 2 + 20}
+                  L ${carLength / 2 - 15} 0
+                  L ${carLength / 2 - 55} ${carWidth / 2 - 20}
+                `}
+                fill="white"
+                stroke="white"
+                strokeWidth="6"
+                strokeLinejoin="round"
+              />
+
+              <title>{player.name}</title>
+            </g>
+          );
+        })}
+
+        {/* Ball */}
+        {frame?.ball && (
+          <circle
+            cx={frame.ball.position.x}
+            cy={frame.ball.position.y}
+            r={ballRadius}
+            fill="#ffd43b"
+            stroke="#ffffff"
+            strokeWidth="12"
           />
-
-          <line
-            x1={goal.half_width_x}
-            y1={-goal.line_y}
-            x2={goal.half_width_x}
-            y2={-goal.line_y - goalMarkingLength}
-            stroke="white"
-            strokeWidth="20"
-          />
-
-          {/* Bottom goal */}
-          <line
-            x1={-goal.half_width_x}
-            y1={goal.line_y}
-            x2={-goal.half_width_x}
-            y2={goal.line_y + goalMarkingLength}
-            stroke="white"
-            strokeWidth="20"
-          />
-
-          <line
-            x1={goal.half_width_x}
-            y1={goal.line_y}
-            x2={goal.half_width_x}
-            y2={goal.line_y + goalMarkingLength}
-            stroke="white"
-            strokeWidth="20"
-          />
-        </>
-      )}
-
-      {/* Halfway line */}
-      <line
-        x1={-halfWidth}
-        y1="0"
-        x2={halfWidth}
-        y2="0"
-        stroke="white"
-        strokeWidth="20"
-      />
-
-      {/* Centre circle */}
-      <circle
-        cx="0"
-        cy="0"
-        r="1024"
-        fill="none"
-        stroke="white"
-        strokeWidth="20"
-      />
+        )}
+      </g>
     </svg>
   );
 }

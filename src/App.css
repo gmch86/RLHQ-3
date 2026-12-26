@@ -1,53 +1,161 @@
-#root {
-  min-height: 100vh;
-}
+/* ==========================================
+   MAIN APPLICATION
+========================================== */
 
 .app {
   min-height: 100vh;
+  width: 100%;
   background: #101318;
   color: #ffffff;
   font-family: Arial, sans-serif;
 }
 
+/* ==========================================
+   HEADER
+========================================== */
+
 .header {
-  padding: 24px 40px;
+  width: 100%;
+  padding: 24px 30px;
+  text-align: center;
   border-bottom: 1px solid #292e38;
 }
 
 .header h1 {
   margin: 0;
-  font-size: 28px;
+  font-size: 32px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 .header p {
-  margin: 6px 0 0;
+  margin-top: 6px;
+  color: #9299a6;
+  font-size: 15px;
+}
+
+/* ==========================================
+   MAIN VIEWER AREA
+========================================== */
+
+.viewer {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 24px;
+}
+
+/* ==========================================
+   UPLOAD AREA
+========================================== */
+
+.upload-area {
+  width: 100%;
+  max-width: 600px;
+  padding: 60px 30px;
+  text-align: center;
+  background: #181d25;
+  border: 1px solid #292e38;
+  border-radius: 12px;
+}
+
+.upload-area h2 {
+  margin: 0 0 12px;
+  color: #ffffff;
+  font-size: 24px;
+}
+
+.upload-area p {
+  margin-bottom: 25px;
   color: #9299a6;
 }
 
-.viewer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 30px;
+/* ==========================================
+   UPLOAD BUTTON
+========================================== */
+
+.upload-button {
+  display: inline-block;
+  padding: 12px 24px;
+  background: #2675e8;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s;
 }
 
-.upload-area,
+.upload-button:hover {
+  background: #1d61c4;
+}
+
+/* ==========================================
+   LOADED REPLAY
+========================================== */
+
 .loaded-replay {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
   text-align: center;
 }
 
-.upload-area h2,
 .loaded-replay h2 {
-  margin-bottom: 10px;
+  margin: 0 0 8px;
+  color: #ffffff;
+  font-size: 22px;
 }
 
-.upload-area p,
-.loaded-replay p {
-  color: #9299a6;
+.loaded-replay > p {
   margin-bottom: 25px;
+  color: #9299a6;
+  overflow-wrap: anywhere;
 }
 
-.upload-button,
+/* ==========================================
+   PITCH
+========================================== */
+
+.loaded-replay svg {
+  display: block;
+  width: 100%;
+  max-width: 800px;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* ==========================================
+   PLAYBACK CONTROLS
+========================================== */
+
+.frame-controls {
+  width: 100%;
+  max-width: 1200px;
+  margin: 20px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.frame-controls p {
+  margin: 0;
+  color: #9299a6;
+  font-size: 14px;
+}
+
+.frame-controls input[type="range"] {
+  width: 100%;
+  cursor: pointer;
+  accent-color: #2675e8;
+}
+
+/* ==========================================
+   GENERAL BUTTONS
+========================================== */
+
 .loaded-replay button {
   display: inline-block;
   padding: 12px 24px;
@@ -57,9 +165,31 @@
   border-radius: 6px;
   font-size: 15px;
   cursor: pointer;
+  transition: background 0.2s;
 }
 
-.upload-button:hover,
 .loaded-replay button:hover {
   background: #1d61c4;
+}
+
+/* ==========================================
+   SMALLER SCREENS
+========================================== */
+
+@media (max-width: 768px) {
+  .header {
+    padding: 20px;
+  }
+
+  .viewer {
+    padding: 24px 12px;
+  }
+
+  .upload-area {
+    padding: 40px 20px;
+  }
+
+  .loaded-replay h2 {
+    font-size: 20px;
+  }
 }

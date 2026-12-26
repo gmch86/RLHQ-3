@@ -22,45 +22,55 @@ export function getGameFrame(replay, frameIndex) {
   const metadata = getFrameMetadata(replay, frameIndex);
   const ballFrame = getBallFrame(replay, frameIndex);
 
-  const players = getPlayers(replay).map((player) => {
-    const frame = getPlayerFrame(player, frameIndex);
+  // Only include players whose frame contains valid data.
+  const players = getPlayers(replay)
+    .map((player) => {
+      const frame = getPlayerFrame(player, frameIndex);
 
-    return {
-      id: getPlayerId(player),
-      name: getPlayerName(frame),
-      team: getPlayerTeam(frame),
+      // Some player frames may not contain usable data.
+      if (!frame?.Data?.rigid_body) {
+        return null;
+      }
 
-      position: getPosData(frame),
-      rotation: getRotationData(frame),
-      sleeping: isSleeping(frame),
+      return {
+        id: getPlayerId(player),
+        name: getPlayerName(frame),
+        team: getPlayerTeam(frame),
 
-      linearVelocity: getLinearVelocity(frame),
-      angularVelocity: getAngularVelocity(frame),
+        position: getPosData(frame),
+        rotation: getRotationData(frame),
+        sleeping: isSleeping(frame),
 
-      boost: getBoostAmount(frame),
-      boostActive: isBoostActive(frame),
+        linearVelocity: getLinearVelocity(frame),
+        angularVelocity: getAngularVelocity(frame),
 
-      jumping: isJumping(frame),
-      doubleJumping: isDoubleJumping(frame),
-      dodging: isDodging(frame),
-      powersliding: isPowersliding(frame),
+        boost: getBoostAmount(frame),
+        boostActive: isBoostActive(frame),
 
-      camera: getCameraData(frame),
-    };
-  });
+        jumping: isJumping(frame),
+        doubleJumping: isDoubleJumping(frame),
+        dodging: isDodging(frame),
+        powersliding: isPowersliding(frame),
+
+        camera: getCameraData(frame),
+      };
+    })
+    .filter(Boolean);
 
   return {
     index: frameIndex,
     time: metadata.time,
     secondsRemaining: metadata.seconds_remaining,
 
-    ball: {
-      position: getPosData(ballFrame),
-      rotation: getRotationData(ballFrame),
-      sleeping: isSleeping(ballFrame),
-      linearVelocity: getLinearVelocity(ballFrame),
-      angularVelocity: getAngularVelocity(ballFrame),
-    },
+    ball: ballFrame?.Data?.rigid_body
+      ? {
+          position: getPosData(ballFrame),
+          rotation: getRotationData(ballFrame),
+          sleeping: isSleeping(ballFrame),
+          linearVelocity: getLinearVelocity(ballFrame),
+          angularVelocity: getAngularVelocity(ballFrame),
+        }
+      : null,
 
     players,
   };
@@ -82,17 +92,17 @@ export function getPlayerIdentity(player) {
 
 // Get a player's Epic Games account ID.
 export function getPlayerId(player) {
-  return getPlayerIdentity(player).Epic;
+  return getPlayerIdentity(player)?.Epic ?? null;
 }
 
 // Get a player's name at a particular frame.
 export function getPlayerName(frame) {
-  return frame.Data.player_name;
+  return frame?.Data?.player_name ?? "Unknown";
 }
 
 // Get a player's team.
 export function getPlayerTeam(frame) {
-  return frame.Data.team;
+  return frame?.Data?.team ?? null;
 }
 
 // Get a player's frame at a particular point in the replay.
