@@ -11,6 +11,7 @@ const HALF_WIDTH = 4096;
 const HALF_LENGTH = 5120;
 
 const WALL_HEIGHT = 2044;
+const WALL_THICKNESS = 40;
 
 const CORNER_CUT_X = 1152;
 const CORNER_CUT_Y = 1152;
@@ -55,13 +56,11 @@ function getRoundedOutline() {
     const incoming = [point[0] - previous[0], point[1] - previous[1]];
     const outgoing = [next[0] - point[0], next[1] - point[1]];
 
-    const length = (vector) => Math.hypot(vector[0], vector[1]);
+    const incomingLength = Math.hypot(...incoming);
+    const outgoingLength = Math.hypot(...outgoing);
 
-    const incomingLength = length(incoming);
-    const outgoingLength = length(outgoing);
-
-    const incomingUnit = incoming.map((value) => value / incomingLength);
-    const outgoingUnit = outgoing.map((value) => value / outgoingLength);
+    const incomingUnit = incoming.map((v) => v / incomingLength);
+    const outgoingUnit = outgoing.map((v) => v / outgoingLength);
 
     const dot =
       incomingUnit[0] * outgoingUnit[0] + incomingUnit[1] * outgoingUnit[1];
@@ -76,22 +75,12 @@ function getRoundedOutline() {
       point[1] - incomingUnit[1] * distance,
     ];
 
-    const outgoingPoint = [
-      point[0] + outgoingUnit[0] * distance,
-      point[1] + outgoingUnit[1] * distance,
-    ];
-
     const centre = [
       incomingPoint[0] - incomingUnit[1] * radius,
       incomingPoint[1] + incomingUnit[0] * radius,
     ];
 
-    return {
-      incomingPoint,
-      outgoingPoint,
-      centre,
-      turn,
-    };
+    return { incomingPoint, centre, turn };
   });
 
   const outline = [];
@@ -123,81 +112,204 @@ function getRoundedOutline() {
 }
 
 // ==========================================
-// WALL SEGMENT
+// ADD GOAL BOUNDARIES TO OUTLINE
 // ==========================================
 
-function WallSegment({ start, end }) {
-  const dx = end[0] - start[0];
-  const dz = end[1] - start[1];
-
-  const length = Math.hypot(dx, dz);
-  const angle = Math.atan2(-dz, dx);
-
-  const middleX = (start[0] + end[0]) / 2;
-  const middleZ = (start[1] + end[1]) / 2;
-
-  return (
-    <mesh
-      position={[middleX, WALL_HEIGHT / 2, middleZ]}
-      rotation={[0, angle, 0]}
-    >
-      <planeGeometry args={[length, WALL_HEIGHT]} />
-      <meshStandardMaterial
-        color="#737d8c"
-        side={THREE.DoubleSide}
-        transparent
-        opacity={0.25}
-        depthWrite={false}
-      />
-    </mesh>
-  );
-}
-
-// ==========================================
-// WALL SEGMENT GENERATION
-// ==========================================
-
-function getWallSegments(outline) {
-  const walls = [];
+function addGoalBoundaries(outline) {
+  const result = [];
+  const epsilon = 0.001;
 
   for (let i = 0; i < outline.length; i++) {
     const start = outline[i];
     const end = outline[(i + 1) % outline.length];
 
+    result.push(start);
+
     const isBackWall =
-      Math.abs(Math.abs(start[1]) - HALF_LENGTH) < 0.001 &&
-      Math.abs(Math.abs(end[1]) - HALF_LENGTH) < 0.001;
+      Math.abs(Math.abs(start[1]) - HALF_LENGTH) < epsilon &&
+      Math.abs(Math.abs(end[1]) - HALF_LENGTH) < epsilon;
 
-    if (!isBackWall) {
-      walls.push({ start, end });
-      continue;
-    }
+    if (!isBackWall) continue;
 
-    const leftX = Math.min(start[0], end[0]);
-    const rightX = Math.max(start[0], end[0]);
+    const dx = end[0] - start[0];
 
-    const direction = end[0] >= start[0] ? 1 : -1;
+    if (Math.abs(dx) < epsilon) continue;
 
-    const wallSections = [
-      [leftX, -GOAL_HALF_WIDTH],
-      [GOAL_HALF_WIDTH, rightX],
-    ];
+    // Calculate both goal-edge positions along this wall.
+    // Sorting by t preserves the direction of travel,
+    // regardless of which end of the arena we're on.
+    const breakpoints = [-GOAL_HALF_WIDTH, GOAL_HALF_WIDTH]
+      .map((goalEdge) => (goalEdge - start[0]) / dx)
+      .filter((t) => t > 0 && t < 1)
+      .sort((a, b) => a - b);
 
-    for (const [sectionStart, sectionEnd] of wallSections) {
-      if (sectionEnd <= sectionStart) continue;
-
-      const first = [direction === 1 ? sectionStart : sectionEnd, start[1]];
-
-      const second = [direction === 1 ? sectionEnd : sectionStart, start[1]];
-
-      walls.push({
-        start: first,
-        end: second,
-      });
+    for (const t of breakpoints) {
+      result.push([start[0] + dx * t, start[1] + (end[1] - start[1]) * t]);
     }
   }
 
-  return walls;
+  return result;
+}
+
+// ==========================================
+// CONTINUOUS PERIMETER WALL GEOMETRY
+// ==========================================
+
+function createWallGeometry(points) {
+  const halfThickness = WALL_THICKNESS / 2;
+  const left = [];
+  const right = [];
+
+  // Calculate the thickness offset around the entire outline.
+  for (let i = 0; i < points.length; i++) {
+    const previous = points[(i - 1 + points.length) % points.length];
+    const next = points[(i + 1) % points.length];
+
+    const previousDx = points[i][0] - previous[0];
+    const previousDz = points[i][1] - previous[1];
+
+    const nextDx = next[0] - points[i][0];
+    const nextDz = next[1] - points[i][1];
+
+    const previousLength = Math.hypot(previousDx, previousDz);
+    const nextLength = Math.hypot(nextDx, nextDz);
+
+    const previousNormal = [
+      -previousDz / previousLength,
+      previousDx / previousLength,
+    ];
+
+    const nextNormal = [-nextDz / nextLength, nextDx / nextLength];
+
+    const combined = [
+      previousNormal[0] + nextNormal[0],
+      previousNormal[1] + nextNormal[1],
+    ];
+
+    const combinedLength = Math.hypot(...combined);
+
+    const normal =
+      combinedLength > 0.0001
+        ? combined.map((v) => v / combinedLength)
+        : nextNormal;
+
+    const denominator = normal[0] * nextNormal[0] + normal[1] * nextNormal[1];
+
+    const offset =
+      Math.abs(denominator) > 0.0001
+        ? Math.min(halfThickness / Math.abs(denominator), halfThickness * 4)
+        : halfThickness;
+
+    left.push([
+      points[i][0] + normal[0] * offset,
+      points[i][1] + normal[1] * offset,
+    ]);
+
+    right.push([
+      points[i][0] - normal[0] * offset,
+      points[i][1] - normal[1] * offset,
+    ]);
+  }
+
+  const vertices = [];
+
+  function addTriangle(a, b, c) {
+    vertices.push(...a, ...b, ...c);
+  }
+
+  function addQuad(a, b, c, d) {
+    addTriangle(a, b, c);
+    addTriangle(a, c, d);
+  }
+
+  function point3(point, height) {
+    return [point[0], height, point[1]];
+  }
+
+  function getBottomHeight(start, end) {
+    const middleX = (start[0] + end[0]) / 2;
+    const middleZ = (start[1] + end[1]) / 2;
+
+    const isGoalOpening =
+      Math.abs(Math.abs(middleZ) - HALF_LENGTH) < 0.001 &&
+      Math.abs(middleX) < GOAL_HALF_WIDTH;
+
+    return isGoalOpening ? GOAL_HEIGHT : 0;
+  }
+
+  const bottomHeights = [];
+
+  for (let i = 0; i < points.length; i++) {
+    const nextIndex = (i + 1) % points.length;
+
+    bottomHeights.push(getBottomHeight(points[i], points[nextIndex]));
+  }
+
+  // Build the inside, outside, top and bottom surfaces.
+  for (let i = 0; i < points.length; i++) {
+    const nextIndex = (i + 1) % points.length;
+
+    const bottom = bottomHeights[i];
+
+    const bottomLeftStart = point3(left[i], bottom);
+    const bottomLeftEnd = point3(left[nextIndex], bottom);
+
+    const bottomRightStart = point3(right[i], bottom);
+    const bottomRightEnd = point3(right[nextIndex], bottom);
+
+    const topLeftStart = point3(left[i], WALL_HEIGHT);
+    const topLeftEnd = point3(left[nextIndex], WALL_HEIGHT);
+
+    const topRightStart = point3(right[i], WALL_HEIGHT);
+    const topRightEnd = point3(right[nextIndex], WALL_HEIGHT);
+
+    // Outside face.
+    addQuad(bottomLeftStart, bottomLeftEnd, topLeftEnd, topLeftStart);
+
+    // Inside face.
+    addQuad(bottomRightEnd, bottomRightStart, topRightStart, topRightEnd);
+
+    // Top surface.
+    addQuad(topLeftStart, topLeftEnd, topRightEnd, topRightStart);
+
+    // Bottom surface.
+    addQuad(bottomRightStart, bottomRightEnd, bottomLeftEnd, bottomLeftStart);
+
+    // Close the vertical transition at each goal edge.
+    const previousBottom =
+      bottomHeights[(i - 1 + points.length) % points.length];
+
+    if (bottom !== previousBottom) {
+      const lower = Math.min(bottom, previousBottom);
+      const upper = Math.max(bottom, previousBottom);
+
+      const a = point3(left[i], lower);
+      const b = point3(right[i], lower);
+      const c = point3(right[i], upper);
+      const d = point3(left[i], upper);
+
+      // Reverse the winding at the edges where the
+      // opening faces the opposite direction.
+      const reverseWinding = points[i][0] * points[i][1] < 0;
+
+      if (reverseWinding) {
+        addQuad(d, c, b, a);
+      } else {
+        addQuad(a, b, c, d);
+      }
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(vertices, 3),
+  );
+
+  geometry.computeVertexNormals();
+
+  return geometry;
 }
 
 // ==========================================
@@ -249,39 +361,18 @@ function ArenaFloor({ outline }) {
 // ==========================================
 
 function ArenaWalls({ outline }) {
-  const walls = getWallSegments(outline);
+  const geometry = createWallGeometry(outline);
 
   return (
-    <group>
-      {/* Main perimeter walls */}
-      {walls.map((wall, index) => (
-        <WallSegment key={index} start={wall.start} end={wall.end} />
-      ))}
-
-      {/* Upper walls above each goal opening */}
-      {[-1, 1].map((direction) => (
-        <mesh
-          key={direction}
-          position={[
-            0,
-            GOAL_HEIGHT + (WALL_HEIGHT - GOAL_HEIGHT) / 2,
-            direction * HALF_LENGTH,
-          ]}
-          rotation={[0, direction === 1 ? Math.PI : 0, 0]}
-        >
-          <planeGeometry
-            args={[GOAL_HALF_WIDTH * 2, WALL_HEIGHT - GOAL_HEIGHT]}
-          />
-          <meshStandardMaterial
-            color="#737d8c"
-            side={THREE.DoubleSide}
-            transparent
-            opacity={0.25}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
-    </group>
+    <mesh geometry={geometry}>
+      <meshStandardMaterial
+        color="#737d8c"
+        side={THREE.DoubleSide}
+        transparent
+        opacity={0.25}
+        depthWrite={false}
+      />
+    </mesh>
   );
 }
 
@@ -290,7 +381,7 @@ function ArenaWalls({ outline }) {
 // ==========================================
 
 function Arena() {
-  const outline = getRoundedOutline();
+  const outline = addGoalBoundaries(getRoundedOutline());
 
   return (
     <group>
@@ -326,15 +417,10 @@ function Ball({ ball }) {
 function Car({ player }) {
   const textRef = useRef();
 
-  // Adjust the name size whenever the camera moves.
   useFrame(({ camera }) => {
     if (!textRef.current) return;
 
-    // The camera starts approximately 15,000 units from the arena centre.
     const cameraDistance = camera.position.length();
-
-    // Keep the original size at the default zoom.
-    // Increase the size more aggressively as the camera moves away.
     const scale = Math.max(2, cameraDistance / 4000);
 
     textRef.current.scale.setScalar(scale);
@@ -347,7 +433,6 @@ function Car({ player }) {
   const { x, y, z } = player.position;
   const rotation = player.rotation;
 
-  // Convert the replay rotation into a Three.js quaternion.
   const quaternion = new THREE.Quaternion(
     -rotation.x,
     -rotation.z,
@@ -362,7 +447,6 @@ function Car({ player }) {
   const WIDTH = 84.2;
   const HEIGHT = 36.16;
 
-  // Offset of the hitbox relative to the car's origin.
   const FORWARD_OFFSET = 13.88;
   const HEIGHT_OFFSET = 20.75;
 
@@ -374,7 +458,7 @@ function Car({ player }) {
         <meshStandardMaterial color={carColour} roughness={0.7} />
       </mesh>
 
-      {/* White stripe marking the front of the car */}
+      {/* White stripe marking the front */}
       <mesh
         position={[
           FORWARD_OFFSET + LENGTH / 2 - 4,
