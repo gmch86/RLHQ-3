@@ -1,20 +1,54 @@
 import { useState } from "react";
+import init, {
+  validate_replay,
+  get_replay_info,
+  get_replay_meta,
+} from "@rlrml/subtr-actor";
+
 import "./App.css";
 
 function App() {
   const [replayFile, setReplayFile] = useState(null);
+  const [replayInfo, setReplayInfo] = useState(null);
+  const [error, setError] = useState("");
 
-  function handleReplayUpload(event) {
+  async function handleReplayUpload(event) {
     const file = event.target.files[0];
 
     if (!file) return;
 
     if (!file.name.toLowerCase().endsWith(".replay")) {
-      alert("Please select a Rocket League replay file.");
+      setError("Please select a Rocket League replay file.");
       return;
     }
 
-    setReplayFile(file);
+    try {
+      setError("");
+      setReplayInfo(null);
+      setReplayFile(file);
+
+      // Initialise the WebAssembly parser.
+      await init();
+
+      // Read the replay file as bytes.
+      const buffer = await file.arrayBuffer();
+      const replayData = new Uint8Array(buffer);
+
+      // Check whether the replay is valid.
+      const validation = validate_replay(replayData);
+
+      if (!validation.valid) {
+        throw new Error(validation.error ?? "Invalid replay file.");
+      }
+
+      // Extract replay information and metadata.
+      const info = get_replay_info(replayData);
+      const meta = get_replay_meta(replayData);
+
+      setReplayInfo({ info, meta });
+    } catch (err) {
+      setError(err.message || "Failed to process replay.");
+    }
   }
 
   return (
@@ -27,8 +61,11 @@ function App() {
       <section className="viewer">
         {!replayFile ? (
           <div className="upload-area">
+            <h2>No replay loaded</h2>
+            <p>Select a Rocket League replay to get started.</p>
+
             <label className="upload-button">
-              Import Replay
+              Upload Replay
               <input
                 type="file"
                 accept=".replay"
@@ -42,7 +79,19 @@ function App() {
             <h2>Replay selected</h2>
             <p>{replayFile.name}</p>
 
-            <button onClick={() => setReplayFile(null)}>Remove Replay</button>
+            {error && <p>{error}</p>}
+
+            {replayInfo && <pre>{JSON.stringify(replayInfo, null, 2)}</pre>}
+
+            <button
+              onClick={() => {
+                setReplayFile(null);
+                setReplayInfo(null);
+                setError("");
+              }}
+            >
+              Remove Replay
+            </button>
           </div>
         )}
       </section>
