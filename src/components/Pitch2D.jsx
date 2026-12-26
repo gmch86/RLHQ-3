@@ -69,7 +69,6 @@ function getPitchOutline(arena, goal) {
       `A ${corner.radius} ${corner.radius} 0 0 1 ${corner.outgoing.join(" ")}`,
     );
 
-    // Leave an opening in each end wall for the goal.
     if ((i === 0 || i === 4) && goal) {
       const y = i === 0 ? -goal.line_y : goal.line_y;
       const wallLeft = Math.min(corner.outgoing[0], nextCorner.incoming[0]);
@@ -89,7 +88,6 @@ function getPitchOutline(arena, goal) {
   return path.join(" ");
 }
 
-// Convert the replay's quaternion rotation into a 2D heading.
 function getYawDegrees(rotation) {
   if (!rotation) return 0;
 
@@ -99,7 +97,88 @@ function getYawDegrees(rotation) {
   return (yaw * 180) / Math.PI;
 }
 
-function Pitch({ arena, frame, boostPads, boostPadEvents, frameIndex }) {
+// Extract identifiers while preserving their platform names.
+function getIdentityIdentifiers(identity) {
+  if (!identity || typeof identity !== "object") return [];
+
+  const identifiers = [];
+
+  for (const [platform, value] of Object.entries(identity)) {
+    if (typeof value === "string" || typeof value === "number") {
+      identifiers.push([platform, String(value).toLowerCase()]);
+    } else if (value && typeof value === "object") {
+      for (const [key, nestedValue] of Object.entries(value)) {
+        if (
+          typeof nestedValue === "string" ||
+          typeof nestedValue === "number"
+        ) {
+          identifiers.push([
+            `${platform}.${key}`,
+            String(nestedValue).toLowerCase(),
+          ]);
+        }
+      }
+    }
+  }
+
+  return identifiers;
+}
+
+// Compare the actual player identity against the demolition victim identity.
+function isDemolitionVictim(player, demolition) {
+  const playerIdentifiers = getIdentityIdentifiers(player.identity);
+  const victimIdentifiers = getIdentityIdentifiers(demolition.victim);
+
+  return playerIdentifiers.some(([playerPlatform, playerId]) =>
+    victimIdentifiers.some(
+      ([victimPlatform, victimId]) =>
+        playerPlatform === victimPlatform && playerId === victimId,
+    ),
+  );
+}
+
+function DemolitionExplosion2D({ demolition, frameIndex }) {
+  const elapsed = frameIndex - demolition.frame;
+  const duration = 36;
+
+  if (elapsed < 0 || elapsed >= duration) return null;
+
+  const progress = elapsed / duration;
+  const expansion = 1 - Math.pow(1 - progress, 3);
+  const opacity = 1 - progress;
+  const size = 180 + expansion * 550;
+
+  return (
+    <g
+      transform={`translate(${demolition.victim_location.x} ${demolition.victim_location.y})`}
+      opacity={opacity}
+      pointerEvents="none"
+    >
+      {/* Expanding shockwave ring */}
+      <circle
+        r={size * 1.15}
+        fill="none"
+        stroke="#ffcc33"
+        strokeWidth={size * 0.09}
+        opacity={0.8}
+      />
+
+      {/* Radial glow */}
+      <circle r={size * 0.65} fill="#ff4400" opacity={0.45} />
+      <circle r={size * 0.42} fill="#ff9900" opacity={0.7} />
+      <circle r={size * 0.2} fill="#fff4bd" opacity={0.95} />
+    </g>
+  );
+}
+
+function Pitch({
+  arena,
+  frame,
+  boostPads,
+  boostPadEvents,
+  demolishInfos = [],
+  frameIndex,
+}) {
   if (!arena) return null;
 
   const halfWidth = arena.side_wall_x;
@@ -113,36 +192,33 @@ function Pitch({ arena, frame, boostPads, boostPadEvents, frameIndex }) {
   const viewWidth = halfLength * 2 + viewMargin * 2;
   const viewHeight = halfWidth * 2 + 200;
 
-  // CAR SETTINGS
-  // Change this to resize the car, marker and name together.
   const carScale = 2;
-
   const carLength = 118.01;
   const carWidth = 84.2;
   const carForwardOffset = 13.88;
 
-  // Direction marker: a white line across the front of the car.
   const markerInset = 20;
   const markerWidth = 10;
   const markerHeight = carWidth * 0.65;
 
-  // PLAYER NAME SETTINGS
   const playerNameSize = 150;
   const playerNameOffset = 35;
+
+  const activeDemolitions = demolishInfos.filter(
+    (demo) => frameIndex >= demo.frame,
+  );
 
   return (
     <svg
       viewBox={`${-halfLength - viewMargin} ${-halfWidth - 100} ${viewWidth} ${viewHeight}`}
+      preserveAspectRatio="xMidYMid meet"
       style={{
         display: "block",
         width: "100%",
-        maxWidth: "1200px",
-        margin: "0 auto",
+        height: "100%",
         background: "#247a43",
-        border: "2px solid white",
       }}
     >
-      {/* Rotate the pitch so it appears horizontally. */}
       <g transform="rotate(90)">
         <path
           d={pitchOutline}
@@ -152,7 +228,6 @@ function Pitch({ arena, frame, boostPads, boostPadEvents, frameIndex }) {
           strokeLinejoin="round"
         />
 
-        {/* Goalpost markings */}
         {goal && (
           <>
             {[-1, 1].map((end) =>
@@ -171,7 +246,6 @@ function Pitch({ arena, frame, boostPads, boostPadEvents, frameIndex }) {
           </>
         )}
 
-        {/* Halfway line */}
         <line
           x1={-halfWidth}
           y1="0"
@@ -181,7 +255,6 @@ function Pitch({ arena, frame, boostPads, boostPadEvents, frameIndex }) {
           strokeWidth="20"
         />
 
-        {/* Centre circle */}
         <circle
           cx="0"
           cy="0"
@@ -191,15 +264,20 @@ function Pitch({ arena, frame, boostPads, boostPadEvents, frameIndex }) {
           strokeWidth="20"
         />
 
-        {/* Boost pads */}
         <BoostPads2D
           pads={boostPads}
           events={boostPadEvents}
           frameIndex={frameIndex}
         />
 
-        {/* Players */}
         {frame?.players.map((player, index) => {
+          const hasDemolition = activeDemolitions.some((demo) =>
+            isDemolitionVictim(player, demo),
+          );
+
+          // Hide the car while the replay marks it as sleeping.
+          if (hasDemolition && player.sleeping) return null;
+
           const playerColour = player.team === 0 ? "#3498ff" : "#ff8c32";
           const yaw = getYawDegrees(player.rotation);
 
@@ -208,7 +286,6 @@ function Pitch({ arena, frame, boostPads, boostPadEvents, frameIndex }) {
               key={`${player.id ?? "player"}-${index}`}
               transform={`translate(${player.position.x} ${player.position.y}) scale(${carScale})`}
             >
-              {/* Rotate the car and its direction marker together. */}
               <g transform={`rotate(${yaw})`}>
                 <rect
                   x={carForwardOffset - carLength / 2}
@@ -220,7 +297,6 @@ function Pitch({ arena, frame, boostPads, boostPadEvents, frameIndex }) {
                   strokeWidth="6"
                 />
 
-                {/* Positive X is the front of the car. */}
                 <line
                   x1={carForwardOffset + carLength / 2 - markerInset}
                   y1={-markerHeight / 2}
@@ -232,7 +308,6 @@ function Pitch({ arena, frame, boostPads, boostPadEvents, frameIndex }) {
                 />
               </g>
 
-              {/* Keep the name horizontal, regardless of car rotation. */}
               <text
                 x="0"
                 y={-carWidth / 2 - playerNameOffset}
@@ -252,12 +327,19 @@ function Pitch({ arena, frame, boostPads, boostPadEvents, frameIndex }) {
           );
         })}
 
-        {/* Ball */}
+        {activeDemolitions.map((demo, index) => (
+          <DemolitionExplosion2D
+            key={`${demo.frame}-${index}`}
+            demolition={demo}
+            frameIndex={frameIndex}
+          />
+        ))}
+
         {frame?.ball && (
           <circle
             cx={frame.ball.position.x}
             cy={frame.ball.position.y}
-            r="150" // Initial = 91.25
+            r="150"
             fill="#ffffff"
             stroke="white"
             strokeWidth="12"

@@ -290,6 +290,13 @@ function createWallGeometry(points) {
 
   geometry.computeVertexNormals();
 
+  // Explicit bounds for reliable camera frustum culling.
+  geometry.boundingSphere = new THREE.Sphere(
+    new THREE.Vector3(0, WALL_HEIGHT / 2, 0),
+    Math.sqrt(HALF_WIDTH ** 2 + HALF_LENGTH ** 2 + (WALL_HEIGHT / 2) ** 2) +
+      WALL_THICKNESS * 2,
+  );
+
   return geometry;
 }
 
@@ -303,4 +310,41 @@ export function createArenaOutline() {
 
 export function createArenaWallGeometry(outline) {
   return createWallGeometry(outline);
+}
+
+// ==========================================
+// GOAL RIM GEOMETRY
+// ==========================================
+
+export function createGoalRimGeometry() {
+  const vertices = [];
+
+  function addLine(start, end) {
+    vertices.push(...start, ...end);
+  }
+
+  for (const sign of [-1, 1]) {
+    const z = sign * (HALF_LENGTH + 1);
+
+    const left = -GOAL_HALF_WIDTH;
+    const right = GOAL_HALF_WIDTH;
+
+    // Left upright.
+    addLine([left, 0, z], [left, GOAL_HEIGHT, z]);
+
+    // Top of goal.
+    addLine([left, GOAL_HEIGHT, z], [right, GOAL_HEIGHT, z]);
+
+    // Right upright.
+    addLine([right, GOAL_HEIGHT, z], [right, 0, z]);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(vertices, 3),
+  );
+
+  return geometry;
 }

@@ -6,7 +6,7 @@ import init, {
   get_replay_frames_data,
 } from "@rlrml/subtr-actor";
 
-import { getGameFrame } from "./utils/replayHelpers";
+import { getInterpolatedGameFrame } from "./utils/replayHelpers";
 import Pitch2D from "./components/Pitch2D";
 import Pitch3D from "./components/Pitch3D";
 
@@ -43,8 +43,8 @@ function App() {
       setViewMode("2D");
       setSelectedPlayerIndex(0);
       setBroadcastCamEnabled(false);
-      setReplayFile(file);
       setAutoDirectorEnabled(false);
+      setReplayFile(file);
 
       await init();
 
@@ -77,7 +77,6 @@ function App() {
     }
   }
 
-  // Get players from the currently loaded replay.
   const replayPlayers = replayFrames
     ? replayFrames.frame_data.players.map(([identity, data], index) => ({
         index,
@@ -88,37 +87,54 @@ function App() {
       }))
     : [];
 
-  // Calculate the total number of frames.
   const frameCount = replayFrames
     ? replayFrames.frame_data.metadata_frames.length
     : 0;
 
-  // Get the currently selected frame.
   const currentFrame = replayFrames
-    ? getGameFrame(replayFrames, currentFrameIndex)
+    ? getInterpolatedGameFrame(replayFrames, currentFrameIndex)
     : null;
 
-  // Automatically advance through the replay while playing.
+  const recordedFrameIndex = Math.floor(currentFrameIndex);
+
   useEffect(() => {
     if (!isPlaying || frameCount === 0) return;
 
-    const interval = setInterval(() => {
-      setCurrentFrameIndex((previousIndex) => {
-        const nextIndex = previousIndex + 1;
+    let animationId;
+    let previousTimestamp = null;
 
-        if (nextIndex >= frameCount) {
-          setIsPlaying(false);
-          return previousIndex;
+    function animate(timestamp) {
+      if (previousTimestamp === null) {
+        previousTimestamp = timestamp;
+      }
+
+      const delta = Math.min((timestamp - previousTimestamp) / 1000, 0.1);
+      previousTimestamp = timestamp;
+
+      setCurrentFrameIndex((previousIndex) => {
+        const nextIndex = previousIndex + delta * 30;
+
+        if (nextIndex >= frameCount - 1) {
+          return frameCount - 1;
         }
 
         return nextIndex;
       });
-    }, 1000 / 30);
 
-    return () => clearInterval(interval);
+      animationId = requestAnimationFrame(animate);
+    }
+
+    animationId = requestAnimationFrame(animate);
+
+    return () => cancelAnimationFrame(animationId);
   }, [isPlaying, frameCount]);
 
-  // Toggle playback.
+  useEffect(() => {
+    if (currentFrameIndex >= frameCount - 1 && isPlaying) {
+      setIsPlaying(false);
+    }
+  }, [currentFrameIndex, frameCount, isPlaying]);
+
   function togglePlayback() {
     if (isPlaying) {
       setIsPlaying(false);
@@ -182,15 +198,25 @@ function App() {
 
                 <div
                   style={{
-                    display: "grid",
-                    gridTemplateAreas: '"view"',
+                    position: "relative",
                     width: "100%",
+                    maxWidth: "1200px",
+                    height: "700px",
+                    margin: "0 auto",
+                    border: "2px solid white",
+                    boxSizing: "border-box",
+                    overflow: "hidden",
+                    background: "transparent",
                   }}
                 >
                   <div
                     style={{
-                      gridArea: "view",
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
                       visibility: viewMode === "2D" ? "visible" : "hidden",
+                      pointerEvents: viewMode === "2D" ? "auto" : "none",
                     }}
                   >
                     <Pitch2D
@@ -198,21 +224,27 @@ function App() {
                       frame={currentFrame}
                       boostPads={replayFrames.boost_pads}
                       boostPadEvents={replayFrames.boost_pad_events}
-                      frameIndex={currentFrameIndex}
+                      demolishInfos={replayFrames.demolish_infos}
+                      frameIndex={recordedFrameIndex}
                     />
                   </div>
 
                   <div
                     style={{
-                      gridArea: "view",
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
                       visibility: viewMode === "3D" ? "visible" : "hidden",
+                      pointerEvents: viewMode === "3D" ? "auto" : "none",
                     }}
                   >
                     <Pitch3D
                       frame={currentFrame}
                       boostPads={replayFrames.boost_pads}
                       boostPadEvents={replayFrames.boost_pad_events}
-                      frameIndex={currentFrameIndex}
+                      demolishInfos={replayFrames.demolish_infos}
+                      frameIndex={recordedFrameIndex}
                       replayPlayers={replayPlayers}
                       selectedPlayerIndex={selectedPlayerIndex}
                       setSelectedPlayerIndex={setSelectedPlayerIndex}
@@ -230,14 +262,15 @@ function App() {
                   </button>
 
                   <p>
-                    Frame {currentFrameIndex + 1} / {frameCount}
+                    Frame {recordedFrameIndex + 1} / {frameCount}
                   </p>
 
                   <input
                     type="range"
                     min="0"
                     max={frameCount - 1}
-                    value={currentFrameIndex}
+                    step="1"
+                    value={recordedFrameIndex}
                     onChange={(event) => {
                       setIsPlaying(false);
                       setCurrentFrameIndex(Number(event.target.value));

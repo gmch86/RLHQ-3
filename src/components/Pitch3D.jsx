@@ -26,6 +26,9 @@ export default function Pitch3D({
     <div
       style={{
         width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
         userSelect: "none",
       }}
       onDragStart={(event) => event.preventDefault()}
@@ -40,51 +43,63 @@ export default function Pitch3D({
         setAutoDirectorEnabled={setAutoDirectorEnabled}
       />
 
-      <Canvas
-        style={{ height: "700px" }}
-        camera={{
-          position: [0, 9000, 12000],
-          fov: 45,
-          near: 1,
-          far: 30000,
+      <div
+        style={{
+          width: "100%",
+          flex: 1,
+          minHeight: 0,
         }}
       >
-        <ambientLight intensity={1.5} />
-        <directionalLight position={[5000, 10000, 5000]} intensity={2} />
+        <Canvas
+          style={{
+            width: "100%",
+            height: "100%",
+            display: "block",
+          }}
+          camera={{
+            position: [0, 9000, 12000],
+            fov: 45,
+            near: 1,
+            far: 30000,
+          }}
+        >
+          <ambientLight intensity={1.5} />
+          <directionalLight position={[5000, 10000, 5000]} intensity={2} />
 
-        <Arena />
+          <Arena />
 
-        <BoostPads3D
-          pads={boostPads}
-          events={boostPadEvents}
-          frameIndex={frameIndex}
-        />
+          <BoostPads3D
+            pads={boostPads}
+            events={boostPadEvents}
+            frameIndex={frameIndex}
+          />
 
-        <Ball ball={frame?.ball} />
-        <Cars players={frame?.players} />
+          <Ball ball={frame?.ball} />
+          <Cars players={frame?.players} />
 
-        <AutoDirector
-          frame={frame}
-          frameIndex={frameIndex}
-          selectedPlayerIndex={selectedPlayerIndex}
-          setSelectedPlayerIndex={setSelectedPlayerIndex}
-          enabled={autoDirectorEnabled && broadcastCamEnabled}
-        />
+          <AutoDirector
+            frame={frame}
+            frameIndex={frameIndex}
+            selectedPlayerIndex={selectedPlayerIndex}
+            setSelectedPlayerIndex={setSelectedPlayerIndex}
+            enabled={autoDirectorEnabled && broadcastCamEnabled}
+          />
 
-        <BroadcastCamera
-          players={frame?.players}
-          selectedPlayerIndex={selectedPlayerIndex}
-          enabled={broadcastCamEnabled}
-        />
+          <BroadcastCamera
+            players={frame?.players}
+            selectedPlayerIndex={selectedPlayerIndex}
+            enabled={broadcastCamEnabled}
+          />
 
-        <OrbitControls
-          makeDefault
-          enabled={true}
-          target={[0, 0, 0]}
-          minDistance={3000}
-          maxDistance={20000}
-        />
-      </Canvas>
+          <OrbitControls
+            makeDefault
+            enabled={true}
+            target={[0, 0, 0]}
+            minDistance={3000}
+            maxDistance={20000}
+          />
+        </Canvas>
+      </div>
     </div>
   );
 }

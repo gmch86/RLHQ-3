@@ -1,33 +1,29 @@
+import * as THREE from "three";
+
 // ==========================================
 // REPLAY FRAME ACCESS
 // ==========================================
 
-// Get all the frame data from a replay.
 export function getFrameData(replay) {
   return replay.frame_data;
 }
 
-// Get the total number of frames in a replay.
 export function getFrameCount(replay) {
   return replay.frame_data.metadata_frames.length;
 }
 
-// Get the metadata for a particular frame.
 export function getFrameMetadata(replay, frameIndex) {
   return replay.frame_data.metadata_frames[frameIndex];
 }
 
-// Get a complete snapshot of the game at a particular frame.
 export function getGameFrame(replay, frameIndex) {
   const metadata = getFrameMetadata(replay, frameIndex);
   const ballFrame = getBallFrame(replay, frameIndex);
 
-  // Only include players whose frame contains valid data.
   const players = getPlayers(replay)
     .map((player, playerIndex) => {
       const frame = getPlayerFrame(player, frameIndex);
 
-      // Some player frames may not contain usable data.
       if (!frame?.Data?.rigid_body) {
         return null;
       }
@@ -82,17 +78,14 @@ export function getGameFrame(replay, frameIndex) {
 // PLAYER ACCESS
 // ==========================================
 
-// Get all players in a replay.
 export function getPlayers(replay) {
   return replay.frame_data.players;
 }
 
-// Get a player's identity information.
 export function getPlayerIdentity(player) {
   return player[0];
 }
 
-// Get a player's Epic Games account ID.
 export function getPlayerId(player) {
   const identity = getPlayerIdentity(player);
 
@@ -102,17 +95,14 @@ export function getPlayerId(player) {
   return null;
 }
 
-// Get a player's name at a particular frame.
 export function getPlayerName(frame) {
   return frame?.Data?.player_name ?? "Unknown";
 }
 
-// Get a player's team.
 export function getPlayerTeam(frame) {
   return frame?.Data?.team ?? null;
 }
 
-// Get a player's frame at a particular point in the replay.
 export function getPlayerFrame(player, frameIndex) {
   return player[1].frames[frameIndex];
 }
@@ -121,7 +111,6 @@ export function getPlayerFrame(player, frameIndex) {
 // BALL ACCESS
 // ==========================================
 
-// Get the ball's frame at a particular point in the replay.
 export function getBallFrame(replay, frameIndex) {
   return replay.frame_data.ball_data.frames[frameIndex];
 }
@@ -130,27 +119,22 @@ export function getBallFrame(replay, frameIndex) {
 // POSITION, ROTATION AND PHYSICS
 // ==========================================
 
-// Get the position of a car or the ball.
 export function getPosData(frame) {
   return frame.Data.rigid_body.location;
 }
 
-// Get the rotation of a car or the ball.
 export function getRotationData(frame) {
   return frame.Data.rigid_body.rotation;
 }
 
-// Get linear velocity.
 export function getLinearVelocity(frame) {
   return frame.Data.rigid_body.linear_velocity;
 }
 
-// Get angular velocity.
 export function getAngularVelocity(frame) {
   return frame.Data.rigid_body.angular_velocity;
 }
 
-// Check whether a physics object is sleeping.
 export function isSleeping(frame) {
   return frame.Data.rigid_body.sleeping;
 }
@@ -159,37 +143,30 @@ export function isSleeping(frame) {
 // PLAYER GAMEPLAY DATA
 // ==========================================
 
-// Get the player's boost amount.
 export function getBoostAmount(frame) {
   return frame.Data.boost_amount;
 }
 
-// Check whether boost is active.
 export function isBoostActive(frame) {
   return frame.Data.boost_active;
 }
 
-// Check whether the player is jumping.
 export function isJumping(frame) {
   return frame.Data.jump_active;
 }
 
-// Check whether the player is double jumping.
 export function isDoubleJumping(frame) {
   return frame.Data.double_jump_active;
 }
 
-// Check whether the player is dodging.
 export function isDodging(frame) {
   return frame.Data.dodge_active;
 }
 
-// Check whether the player is powersliding.
 export function isPowersliding(frame) {
   return frame.Data.powerslide_active;
 }
 
-// Get the player's camera settings.
 export function getCameraData(frame) {
   return frame.Data.camera;
 }
@@ -198,12 +175,112 @@ export function getCameraData(frame) {
 // GAME TIMING
 // ==========================================
 
-// Get the time associated with a particular frame.
 export function getFrameTime(replay, frameIndex) {
   return getFrameMetadata(replay, frameIndex).time;
 }
 
-// Get the remaining match time at a particular frame.
 export function getSecondsRemaining(replay, frameIndex) {
   return getFrameMetadata(replay, frameIndex).seconds_remaining;
+}
+
+// ==========================================
+// FRAME INTERPOLATION
+// ==========================================
+
+// Smoothly interpolate between two positions.
+function interpolatePosition(a, b, alpha) {
+  if (!a || !b) return a ?? b;
+
+  return {
+    x: THREE.MathUtils.lerp(a.x, b.x, alpha),
+    y: THREE.MathUtils.lerp(a.y, b.y, alpha),
+    z: THREE.MathUtils.lerp(a.z, b.z, alpha),
+  };
+}
+
+// Smoothly interpolate between two rotations.
+function interpolateRotation(a, b, alpha) {
+  if (!a || !b) return a ?? b;
+
+  const rotationA = new THREE.Quaternion(a.x, a.y, a.z, a.w);
+  const rotationB = new THREE.Quaternion(b.x, b.y, b.z, b.w);
+
+  rotationA.slerp(rotationB, alpha);
+
+  return {
+    x: rotationA.x,
+    y: rotationA.y,
+    z: rotationA.z,
+    w: rotationA.w,
+  };
+}
+
+// Interpolate a complete game snapshot between recorded frames.
+export function getInterpolatedGameFrame(replay, framePosition) {
+  const frameCount = getFrameCount(replay);
+
+  const safePosition = THREE.MathUtils.clamp(framePosition, 0, frameCount - 1);
+
+  const lowerIndex = Math.floor(safePosition);
+  const upperIndex = Math.min(lowerIndex + 1, frameCount - 1);
+  const alpha = safePosition - lowerIndex;
+
+  const lowerFrame = getGameFrame(replay, lowerIndex);
+
+  if (lowerIndex === upperIndex || alpha === 0) {
+    return lowerFrame;
+  }
+
+  const upperFrame = getGameFrame(replay, upperIndex);
+
+  // Match players by their original replay index.
+  const upperPlayers = new Map(
+    upperFrame.players.map((player) => [player.playerIndex, player]),
+  );
+
+  const players = lowerFrame.players.map((player) => {
+    const nextPlayer = upperPlayers.get(player.playerIndex);
+
+    if (!nextPlayer) return player;
+
+    return {
+      ...player,
+      position: interpolatePosition(
+        player.position,
+        nextPlayer.position,
+        alpha,
+      ),
+      rotation: interpolateRotation(
+        player.rotation,
+        nextPlayer.rotation,
+        alpha,
+      ),
+    };
+  });
+
+  // Interpolate the ball as well.
+  let ball = lowerFrame.ball;
+
+  if (lowerFrame.ball && upperFrame.ball) {
+    ball = {
+      ...lowerFrame.ball,
+      position: interpolatePosition(
+        lowerFrame.ball.position,
+        upperFrame.ball.position,
+        alpha,
+      ),
+      rotation: interpolateRotation(
+        lowerFrame.ball.rotation,
+        upperFrame.ball.rotation,
+        alpha,
+      ),
+    };
+  }
+
+  return {
+    ...lowerFrame,
+    index: safePosition,
+    players,
+    ball,
+  };
 }

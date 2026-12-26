@@ -34,7 +34,7 @@ export default function Car({ player }) {
 
   return (
     <group position={[x, z, y]} quaternion={quaternion}>
-      <group position={[FORWARD_OFFSET, HEIGHT_OFFSET, 0]} scale={1.4}>
+      <group position={[FORWARD_OFFSET, HEIGHT_OFFSET, 0]} scale={1.5}>
         <OctaneModel team={player.team} />
       </group>
 
