@@ -318,6 +318,78 @@ function Ball({ ball }) {
 }
 
 // ==========================================
+// CAR
+// ==========================================
+
+function Car({ player }) {
+  if (!player?.position || !player?.rotation) {
+    return null;
+  }
+
+  const { x, y, z } = player.position;
+  const rotation = player.rotation;
+
+  // Convert the replay rotation into a Three.js quaternion.
+  const quaternion = new THREE.Quaternion(
+    -rotation.x,
+    -rotation.z,
+    -rotation.y,
+    rotation.w,
+  );
+
+  const carColour = player.team === 0 ? "#1689ff" : "#ff7621";
+
+  // Octane hitbox dimensions.
+  const LENGTH = 118.01;
+  const WIDTH = 84.2;
+  const HEIGHT = 36.16;
+
+  // Offset of the hitbox relative to the car's origin.
+  const FORWARD_OFFSET = 13.88;
+  const HEIGHT_OFFSET = 20.75;
+
+  return (
+    <group position={[x, z, y]} quaternion={quaternion}>
+      {/* Main Octane hitbox */}
+      <mesh position={[FORWARD_OFFSET, HEIGHT_OFFSET, 0]}>
+        <boxGeometry args={[LENGTH, HEIGHT, WIDTH]} />
+        <meshStandardMaterial color={carColour} roughness={0.7} />
+      </mesh>
+
+      {/* White stripe marking the front of the car */}
+      <mesh
+        position={[
+          FORWARD_OFFSET + LENGTH / 2 - 4,
+          HEIGHT_OFFSET + HEIGHT / 2 + 2,
+          0,
+        ]}
+      >
+        <boxGeometry args={[8, 4, WIDTH * 0.9]} />
+        <meshBasicMaterial color="white" />
+      </mesh>
+    </group>
+  );
+}
+
+// ==========================================
+// ALL CARS
+// ==========================================
+
+function Cars({ players }) {
+  if (!players) {
+    return null;
+  }
+
+  return (
+    <group>
+      {players.map((player) => (
+        <Car key={player.id} player={player} />
+      ))}
+    </group>
+  );
+}
+
+// ==========================================
 // 3D PITCH VIEW
 // ==========================================
 
@@ -339,6 +411,8 @@ function Pitch3D({ frame }) {
         <Arena />
 
         <Ball ball={frame?.ball} />
+
+        <Cars players={frame?.players} />
 
         <OrbitControls
           makeDefault

@@ -31,7 +31,6 @@ function getPitchOutline(arena, goal) {
     const next = points[(i + 1) % points.length];
 
     const incoming = [point[0] - previous[0], point[1] - previous[1]];
-
     const outgoing = [next[0] - point[0], next[1] - point[1]];
 
     const length = (v) => Math.hypot(v[0], v[1]);
@@ -131,9 +130,10 @@ function Pitch({ arena, frame }) {
   const viewWidth = halfLength * 2 + viewMargin * 2;
   const viewHeight = halfWidth * 2 + 200;
 
-  // Standardised car dimensions in Unreal Units.
-  const carLength = 250;
-  const carWidth = 125;
+  // Octane hitbox dimensions, matching Pitch3D.
+  const carLength = 118.01;
+  const carWidth = 84.2;
+  const carForwardOffset = 13.88;
 
   // Standard Rocket League ball radius in Unreal Units.
   const ballRadius = 91.25;
@@ -149,7 +149,6 @@ function Pitch({ arena, frame }) {
   const playerNameOutline = "#000000";
   const playerNameOutlineWidth = 8;
 
-  // Distance between the name and the top of the car.
   const playerNameOffset = 35;
 
   return (
@@ -247,7 +246,6 @@ function Pitch({ arena, frame }) {
         {/* Players */}
         {frame?.players.map((player, index) => {
           const playerColour = player.team === 0 ? "#3498ff" : "#ff8c32";
-
           const yaw = getYawDegrees(player.rotation);
 
           return (
@@ -255,29 +253,25 @@ function Pitch({ arena, frame }) {
               key={`${player.id ?? "player"}-${index}`}
               transform={`translate(${player.position.x} ${player.position.y})`}
             >
-              {/* Car body and direction indicator rotate together. */}
+              {/* Car body and direction marker rotate together. */}
               <g transform={`rotate(${yaw})`}>
                 <rect
-                  x={-carLength / 2}
+                  x={carForwardOffset - carLength / 2}
                   y={-carWidth / 2}
                   width={carLength}
                   height={carWidth}
-                  rx="18"
                   fill={playerColour}
                   stroke="white"
-                  strokeWidth="12"
+                  strokeWidth="6"
                 />
 
-                <path
-                  d={`
-                    M ${carLength / 2 - 55} ${-carWidth / 2 + 20}
-                    L ${carLength / 2 - 15} 0
-                    L ${carLength / 2 - 55} ${carWidth / 2 - 20}
-                  `}
+                {/* White marker at the front */}
+                <rect
+                  x={carForwardOffset + carLength / 2 - 8}
+                  y={-carWidth * 0.45}
+                  width="8"
+                  height={carWidth * 0.9}
                   fill="white"
-                  stroke="white"
-                  strokeWidth="6"
-                  strokeLinejoin="round"
                 />
               </g>
 
