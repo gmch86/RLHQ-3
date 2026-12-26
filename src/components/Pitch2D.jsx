@@ -1,4 +1,5 @@
 import BoostPads2D from "./arena/boost/BoostPads2D.jsx";
+import { PITCH_2D_COLORS } from "./arena/arenaColors.js";
 
 function getPitchOutline(arena, goal) {
   const halfWidth = arena.side_wall_x;
@@ -158,15 +159,27 @@ function DemolitionExplosion2D({ demolition, frameIndex }) {
       <circle
         r={size * 1.15}
         fill="none"
-        stroke="#ffcc33"
+        stroke={PITCH_2D_COLORS.demolitionOuter}
         strokeWidth={size * 0.09}
         opacity={0.8}
       />
 
       {/* Radial glow */}
-      <circle r={size * 0.65} fill="#ff4400" opacity={0.45} />
-      <circle r={size * 0.42} fill="#ff9900" opacity={0.7} />
-      <circle r={size * 0.2} fill="#fff4bd" opacity={0.95} />
+      <circle
+        r={size * 0.65}
+        fill={PITCH_2D_COLORS.demolitionMiddle}
+        opacity={0.45}
+      />
+      <circle
+        r={size * 0.42}
+        fill={PITCH_2D_COLORS.demolitionInner}
+        opacity={0.7}
+      />
+      <circle
+        r={size * 0.2}
+        fill={PITCH_2D_COLORS.demolitionCore}
+        opacity={0.95}
+      />
     </g>
   );
 }
@@ -216,18 +229,20 @@ function Pitch({
         display: "block",
         width: "100%",
         height: "100%",
-        background: "#247a43",
+        background: PITCH_2D_COLORS.background,
       }}
     >
       <g transform="rotate(90)">
+        {/* Pitch outline */}
         <path
           d={pitchOutline}
-          fill="none"
-          stroke="white"
+          fill={PITCH_2D_COLORS.floor}
+          stroke={PITCH_2D_COLORS.perimeter}
           strokeWidth="30"
           strokeLinejoin="round"
         />
 
+        {/* Goal markings */}
         {goal && (
           <>
             {[-1, 1].map((end) =>
@@ -238,7 +253,7 @@ function Pitch({
                   y1={end * goal.line_y}
                   x2={side * goal.half_width_x}
                   y2={end * (goal.line_y + goalMarkingLength)}
-                  stroke="white"
+                  stroke={PITCH_2D_COLORS.goalMarkings}
                   strokeWidth="20"
                 />
               )),
@@ -246,21 +261,23 @@ function Pitch({
           </>
         )}
 
+        {/* Centre line */}
         <line
           x1={-halfWidth}
           y1="0"
           x2={halfWidth}
           y2="0"
-          stroke="white"
+          stroke={PITCH_2D_COLORS.centreLine}
           strokeWidth="20"
         />
 
+        {/* Centre circle */}
         <circle
           cx="0"
           cy="0"
           r="1024"
           fill="none"
-          stroke="white"
+          stroke={PITCH_2D_COLORS.centreCircle}
           strokeWidth="20"
         />
 
@@ -278,7 +295,11 @@ function Pitch({
           // Hide the car while the replay marks it as sleeping.
           if (hasDemolition && player.sleeping) return null;
 
-          const playerColour = player.team === 0 ? "#3498ff" : "#ff8c32";
+          const playerColour =
+            player.team === 0
+              ? PITCH_2D_COLORS.blueTeam
+              : PITCH_2D_COLORS.orangeTeam;
+
           const yaw = getYawDegrees(player.rotation);
 
           return (
@@ -293,7 +314,7 @@ function Pitch({
                   width={carLength}
                   height={carWidth}
                   fill={playerColour}
-                  stroke="white"
+                  stroke={PITCH_2D_COLORS.playerOutline}
                   strokeWidth="6"
                 />
 
@@ -302,7 +323,7 @@ function Pitch({
                   y1={-markerHeight / 2}
                   x2={carForwardOffset + carLength / 2 - markerInset}
                   y2={markerHeight / 2}
-                  stroke="white"
+                  stroke={PITCH_2D_COLORS.playerOutline}
                   strokeWidth={markerWidth}
                   strokeLinecap="round"
                 />
@@ -313,7 +334,7 @@ function Pitch({
                 y={-carWidth / 2 - playerNameOffset}
                 transform="rotate(-90)"
                 textAnchor="middle"
-                fill="white"
+                fill={PITCH_2D_COLORS.playerOutline}
                 fontSize={playerNameSize}
                 fontFamily="Arial, sans-serif"
                 fontWeight="bold"
@@ -340,8 +361,8 @@ function Pitch({
             cx={frame.ball.position.x}
             cy={frame.ball.position.y}
             r="150"
-            fill="#ffffff"
-            stroke="white"
+            fill={PITCH_2D_COLORS.ball}
+            stroke={PITCH_2D_COLORS.ball}
             strokeWidth="12"
           />
         )}
