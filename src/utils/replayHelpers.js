@@ -293,6 +293,41 @@ export function getPlayerDemolitionStats(
 }
 
 // ==========================================
+// RECONSTRUCTED LIVE SCORE
+// ==========================================
+
+// These are the standard Rocket League point values for the
+// event types available in the replay data.
+//
+// IMPORTANT: This cannot reproduce the complete in-game score.
+// Other scoring events, such as clears and centers, aren't currently
+// accounted for because we haven't established that the replay data
+// exposes them in a usable form.
+
+const SCORE_VALUES = {
+  goal: 100,
+  assist: 50,
+  save: 50,
+  shot: 10,
+  demolition: 20,
+};
+
+export function getPlayerScore(replay, player, frameIndex) {
+  if (!player || frameIndex == null) return 0;
+
+  const liveStats = getPlayerLiveStats(replay, player, frameIndex);
+  const demolitionStats = getPlayerDemolitionStats(replay, player, frameIndex);
+
+  return (
+    liveStats.goals * SCORE_VALUES.goal +
+    liveStats.assists * SCORE_VALUES.assist +
+    liveStats.saves * SCORE_VALUES.save +
+    liveStats.shots * SCORE_VALUES.shot +
+    demolitionStats.dealt * SCORE_VALUES.demolition
+  );
+}
+
+// ==========================================
 // PLAYER STATISTICS
 // ==========================================
 
@@ -303,7 +338,6 @@ export function getPlayerStats(replay, player, frameIndex) {
 
   if (!frame?.Data?.rigid_body) return null;
 
-  const finalStats = getPlayerMatchStats(replay, player);
   const liveStats = getPlayerLiveStats(replay, player, frameIndex);
   const demolitionStats = getPlayerDemolitionStats(replay, player, frameIndex);
 
@@ -332,7 +366,8 @@ export function getPlayerStats(replay, player, frameIndex) {
 
     ...liveStats,
 
-    score: finalStats.score,
+    // Reconstructed score at the selected replay frame.
+    score: getPlayerScore(replay, player, frameIndex),
 
     demolitions: demolitionStats.dealt,
     demolished: demolitionStats.received,

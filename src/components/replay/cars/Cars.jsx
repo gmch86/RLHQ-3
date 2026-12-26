@@ -1,7 +1,7 @@
 import Car2D from "./Car2D";
 import Car3D from "./Car3D";
 import DemolitionExplosion from "./DemolitionExplosion";
-import { isDemolitionVictim } from "../../utils/carHelpers";
+import { isDemolitionVictim } from "../../../utils/carHelpers";
 
 // Manages player cars in both 2D and 3D views.
 export default function Cars({

@@ -1,4 +1,4 @@
-import { getAvailableBoostPads } from "../../../utils/boostPadHelpers";
+import { getAvailableBoostPads } from "../../../../utils/boostPadHelpers";
 
 // Visual sizes in Rocket League world units.
 const PAD_SIZES = {

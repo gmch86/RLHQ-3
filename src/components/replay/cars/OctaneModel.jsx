@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 
-import octaneModel from "../../assets/car_models/octane_-_rocket_league_car.glb";
+import octaneModel from "../../../assets/car_models/octane_-_rocket_league_car.glb";
 
 // Get the team colour.
 function getTeamColour(team) {

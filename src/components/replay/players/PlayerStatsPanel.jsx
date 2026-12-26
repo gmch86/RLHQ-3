@@ -1,11 +1,16 @@
-import { getPlayers, getPlayerStats } from "../../utils/replayHelpers";
+import { getPlayers, getPlayerStats } from "../../../utils/replayHelpers";
+
+// TEMPORARY DEBUGGING
+if (typeof window !== "undefined") {
+  window.getPlayerStats = getPlayerStats;
+}
 
 export default function PlayerStatsPanel({ replay, frameIndex }) {
   if (!replay || frameIndex == null) return null;
 
   const players = getPlayers(replay);
 
-  // Calculate the live score from goals reached in the replay.
+  // Calculate the live team scores from recorded goals.
   const goalEvents = replay.goal_events ?? [];
 
   const blueScore = goalEvents.filter(
@@ -110,7 +115,7 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
 
       {[
         ["Boost", Math.round((stats.boost / 255) * 100)],
-        ["Score", stats.score],
+        ["Reconstructed score", stats.score],
         ["Goals", stats.goals],
         ["Assists", stats.assists],
         ["Saves", stats.saves],
@@ -173,6 +178,19 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
             {orangeScore}
           </div>
         </div>
+      </div>
+
+      {/* Score reconstruction disclaimer */}
+      <div
+        style={{
+          color: "#9ca3af",
+          fontSize: "11px",
+          textAlign: "center",
+          marginBottom: "14px",
+        }}
+      >
+        Player scores are reconstructed from available replay events and may
+        differ from the original in-game scores.
       </div>
 
       {/* Orange team */}

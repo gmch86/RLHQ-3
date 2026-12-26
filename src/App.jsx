@@ -7,9 +7,9 @@ import init, {
 } from "@rlrml/subtr-actor";
 
 import { getInterpolatedGameFrame } from "./utils/replayHelpers";
-import Pitch2D from "./components/arena/Pitch2D";
-import Pitch3D from "./components/arena/Pitch3D";
-import PlayerStatsPanel from "./components/players/PlayerStatsPanel";
+import Pitch2D from "./components/replay/arena/Pitch2D";
+import Pitch3D from "./components/replay/arena/Pitch3D";
+import PlayerStatsPanel from "./components/replay/players/PlayerStatsPanel";
 
 import "./App.css";
 
