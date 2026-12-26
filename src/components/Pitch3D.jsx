@@ -52,7 +52,6 @@ function getRoundedOutline() {
     const next = points[(i + 1) % points.length];
 
     const incoming = [point[0] - previous[0], point[1] - previous[1]];
-
     const outgoing = [next[0] - point[0], next[1] - point[1]];
 
     const length = (vector) => Math.hypot(vector[0], vector[1]);
@@ -61,7 +60,6 @@ function getRoundedOutline() {
     const outgoingLength = length(outgoing);
 
     const incomingUnit = incoming.map((value) => value / incomingLength);
-
     const outgoingUnit = outgoing.map((value) => value / outgoingLength);
 
     const dot =
@@ -127,8 +125,6 @@ function getRoundedOutline() {
 // WALL SEGMENT
 // ==========================================
 
-// Creates a thin vertical surface between two points.
-// Unlike a box, it has no overlapping thickness at its ends.
 function WallSegment({ start, end }) {
   const dx = end[0] - start[0];
   const dz = end[1] - start[1];
@@ -190,7 +186,6 @@ function getWallSegments(outline) {
       if (sectionEnd <= sectionStart) continue;
 
       const first = [direction === 1 ? sectionStart : sectionEnd, start[1]];
-
       const second = [direction === 1 ? sectionEnd : sectionStart, start[1]];
 
       walls.push({
@@ -304,10 +299,29 @@ function Arena() {
 }
 
 // ==========================================
+// BALL
+// ==========================================
+
+function Ball({ ball }) {
+  if (!ball?.position) {
+    return null;
+  }
+
+  const { x, y, z } = ball.position;
+
+  return (
+    <mesh position={[x, z, y]}>
+      <sphereGeometry args={[91.25, 32, 32]} />
+      <meshStandardMaterial color="#ffffff" roughness={0.5} />
+    </mesh>
+  );
+}
+
+// ==========================================
 // 3D PITCH VIEW
 // ==========================================
 
-function Pitch3D() {
+function Pitch3D({ frame }) {
   return (
     <div style={{ width: "100%", height: "700px" }}>
       <Canvas
@@ -323,6 +337,8 @@ function Pitch3D() {
         <directionalLight position={[5000, 10000, 5000]} intensity={2} />
 
         <Arena />
+
+        <Ball ball={frame?.ball} />
 
         <OrbitControls
           makeDefault

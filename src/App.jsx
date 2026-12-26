@@ -176,7 +176,7 @@ function App() {
                 {viewMode === "2D" ? (
                   <Pitch2D arena={replayInfo.arena} frame={currentFrame} />
                 ) : (
-                  <Pitch3D />
+                  <Pitch3D frame={currentFrame} />
                 )}
 
                 {/* Playback controls */}
