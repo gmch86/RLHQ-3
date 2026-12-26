@@ -19,6 +19,9 @@ function App() {
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [viewMode, setViewMode] = useState("2D");
+  const [selectedPlayerIndex, setSelectedPlayerIndex] = useState(0);
+  const [broadcastCamEnabled, setBroadcastCamEnabled] = useState(false);
+  const [autoDirectorEnabled, setAutoDirectorEnabled] = useState(false);
   const [error, setError] = useState("");
 
   async function handleReplayUpload(event) {
@@ -38,33 +41,28 @@ function App() {
       setCurrentFrameIndex(0);
       setIsPlaying(false);
       setViewMode("2D");
+      setSelectedPlayerIndex(0);
+      setBroadcastCamEnabled(false);
       setReplayFile(file);
+      setAutoDirectorEnabled(false);
 
-      // Initialise the WebAssembly parser.
       await init();
 
-      // Read the replay file as bytes.
       const buffer = await file.arrayBuffer();
       const replayData = new Uint8Array(buffer);
 
-      // Check whether the replay is valid.
       const validation = validate_replay(replayData);
 
       if (!validation.valid) {
         throw new Error(validation.error ?? "Invalid replay file.");
       }
 
-      // Extract replay information and metadata.
       const replayInfo = get_replay_info(replayData);
       const replayMeta = get_replay_meta(replayData);
-
-      // Extract all replay frames.
       const replayFrames = get_replay_frames_data(replayData);
 
-      // Store the extracted frames.
       setReplayFrames(replayFrames);
 
-      // Expose replay data for inspection in browser DevTools.
       window.replayFrames = replayFrames;
       window.replayMeta = replayMeta;
       window.replayInfo = replayInfo;
@@ -78,6 +76,17 @@ function App() {
       setError(err.message || "Failed to process replay.");
     }
   }
+
+  // Get players from the currently loaded replay.
+  const replayPlayers = replayFrames
+    ? replayFrames.frame_data.players.map(([identity, data], index) => ({
+        index,
+        name:
+          data.frames.find((frame) => frame?.Data?.player_name)?.Data
+            .player_name ?? "Unknown Player",
+        identity,
+      }))
+    : [];
 
   // Calculate the total number of frames.
   const frameCount = replayFrames
@@ -97,7 +106,6 @@ function App() {
       setCurrentFrameIndex((previousIndex) => {
         const nextIndex = previousIndex + 1;
 
-        // Stop at the final frame.
         if (nextIndex >= frameCount) {
           setIsPlaying(false);
           return previousIndex;
@@ -156,7 +164,6 @@ function App() {
 
             {replayInfo && currentFrame && (
               <>
-                {/* Switch between the 2D and 3D views. */}
                 <div className="view-controls">
                   <button
                     onClick={() => setViewMode("2D")}
@@ -173,7 +180,6 @@ function App() {
                   </button>
                 </div>
 
-                {/* Both views remain mounted in the same layout. */}
                 <div
                   style={{
                     display: "grid",
@@ -207,11 +213,17 @@ function App() {
                       boostPads={replayFrames.boost_pads}
                       boostPadEvents={replayFrames.boost_pad_events}
                       frameIndex={currentFrameIndex}
+                      replayPlayers={replayPlayers}
+                      selectedPlayerIndex={selectedPlayerIndex}
+                      setSelectedPlayerIndex={setSelectedPlayerIndex}
+                      broadcastCamEnabled={broadcastCamEnabled}
+                      setBroadcastCamEnabled={setBroadcastCamEnabled}
+                      autoDirectorEnabled={autoDirectorEnabled}
+                      setAutoDirectorEnabled={setAutoDirectorEnabled}
                     />
                   </div>
                 </div>
 
-                {/* Playback controls */}
                 <div className="frame-controls">
                   <button onClick={togglePlayback}>
                     {isPlaying ? "Pause" : "Play"}
@@ -243,6 +255,9 @@ function App() {
                 setCurrentFrameIndex(0);
                 setIsPlaying(false);
                 setViewMode("2D");
+                setSelectedPlayerIndex(0);
+                setBroadcastCamEnabled(false);
+                setAutoDirectorEnabled(false);
                 setError("");
               }}
             >

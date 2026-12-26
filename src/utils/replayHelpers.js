@@ -24,7 +24,7 @@ export function getGameFrame(replay, frameIndex) {
 
   // Only include players whose frame contains valid data.
   const players = getPlayers(replay)
-    .map((player) => {
+    .map((player, playerIndex) => {
       const frame = getPlayerFrame(player, frameIndex);
 
       // Some player frames may not contain usable data.
@@ -34,6 +34,8 @@ export function getGameFrame(replay, frameIndex) {
 
       return {
         id: getPlayerId(player),
+        identity: player[0],
+        playerIndex,
         name: getPlayerName(frame),
         team: getPlayerTeam(frame),
 
@@ -92,7 +94,12 @@ export function getPlayerIdentity(player) {
 
 // Get a player's Epic Games account ID.
 export function getPlayerId(player) {
-  return getPlayerIdentity(player)?.Epic ?? null;
+  const identity = getPlayerIdentity(player);
+
+  if (identity?.Epic) return identity.Epic;
+  if (identity?.PlayStation) return identity.PlayStation.online_id;
+
+  return null;
 }
 
 // Get a player's name at a particular frame.

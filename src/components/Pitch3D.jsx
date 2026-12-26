@@ -5,27 +5,43 @@ import Arena from "./arena/Arena";
 import Ball from "./arena/Ball";
 import Cars from "./cars/Cars";
 import BoostPads3D from "./arena/boost/BoostPads3D";
-
-// ==========================================
-// 3D PITCH VIEW
-// ==========================================
+import BroadcastCamControls from "./cameras/BroadcastCamControls";
+import BroadcastCamera from "./cameras/BroadcastCamera";
+import AutoDirector from "./cameras/AutoDirector";
 
 export default function Pitch3D({
   frame,
   boostPads,
   boostPadEvents,
   frameIndex,
+  replayPlayers,
+  selectedPlayerIndex,
+  setSelectedPlayerIndex,
+  broadcastCamEnabled,
+  setBroadcastCamEnabled,
+  autoDirectorEnabled,
+  setAutoDirectorEnabled,
 }) {
   return (
     <div
       style={{
         width: "100%",
-        height: "700px",
         userSelect: "none",
       }}
       onDragStart={(event) => event.preventDefault()}
     >
+      <BroadcastCamControls
+        players={replayPlayers}
+        selectedPlayerIndex={selectedPlayerIndex}
+        setSelectedPlayerIndex={setSelectedPlayerIndex}
+        broadcastCamEnabled={broadcastCamEnabled}
+        setBroadcastCamEnabled={setBroadcastCamEnabled}
+        autoDirectorEnabled={autoDirectorEnabled}
+        setAutoDirectorEnabled={setAutoDirectorEnabled}
+      />
+
       <Canvas
+        style={{ height: "700px" }}
         camera={{
           position: [0, 9000, 12000],
           fov: 45,
@@ -34,7 +50,6 @@ export default function Pitch3D({
         }}
       >
         <ambientLight intensity={1.5} />
-
         <directionalLight position={[5000, 10000, 5000]} intensity={2} />
 
         <Arena />
@@ -46,11 +61,25 @@ export default function Pitch3D({
         />
 
         <Ball ball={frame?.ball} />
-
         <Cars players={frame?.players} />
+
+        <AutoDirector
+          frame={frame}
+          frameIndex={frameIndex}
+          selectedPlayerIndex={selectedPlayerIndex}
+          setSelectedPlayerIndex={setSelectedPlayerIndex}
+          enabled={autoDirectorEnabled && broadcastCamEnabled}
+        />
+
+        <BroadcastCamera
+          players={frame?.players}
+          selectedPlayerIndex={selectedPlayerIndex}
+          enabled={broadcastCamEnabled}
+        />
 
         <OrbitControls
           makeDefault
+          enabled={true}
           target={[0, 0, 0]}
           minDistance={3000}
           maxDistance={20000}
