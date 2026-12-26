@@ -1,3 +1,5 @@
+import BoostPads2D from "./arena/boost/BoostPads2D.jsx";
+
 function getPitchOutline(arena, goal) {
   const halfWidth = arena.side_wall_x;
   const halfLength = arena.back_wall_y;
@@ -97,7 +99,7 @@ function getYawDegrees(rotation) {
   return (yaw * 180) / Math.PI;
 }
 
-function Pitch({ arena, frame }) {
+function Pitch({ arena, frame, boostPads, boostPadEvents, frameIndex }) {
   if (!arena) return null;
 
   const halfWidth = arena.side_wall_x;
@@ -189,6 +191,13 @@ function Pitch({ arena, frame }) {
           strokeWidth="20"
         />
 
+        {/* Boost pads */}
+        <BoostPads2D
+          pads={boostPads}
+          events={boostPadEvents}
+          frameIndex={frameIndex}
+        />
+
         {/* Players */}
         {frame?.players.map((player, index) => {
           const playerColour = player.team === 0 ? "#3498ff" : "#ff8c32";
@@ -249,7 +258,7 @@ function Pitch({ arena, frame }) {
             cx={frame.ball.position.x}
             cy={frame.ball.position.y}
             r="150" // Initial = 91.25
-            fill="#ffd43b"
+            fill="#ffffff"
             stroke="white"
             strokeWidth="12"
           />

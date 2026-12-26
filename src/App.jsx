@@ -187,7 +187,13 @@ function App() {
                       visibility: viewMode === "2D" ? "visible" : "hidden",
                     }}
                   >
-                    <Pitch2D arena={replayInfo.arena} frame={currentFrame} />
+                    <Pitch2D
+                      arena={replayInfo.arena}
+                      frame={currentFrame}
+                      boostPads={replayFrames.boost_pads}
+                      boostPadEvents={replayFrames.boost_pad_events}
+                      frameIndex={currentFrameIndex}
+                    />
                   </div>
 
                   <div
