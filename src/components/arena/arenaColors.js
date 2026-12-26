@@ -1,4 +1,20 @@
 // ==========================================
+// 3D PITCH COLOURS
+// ==========================================
+
+export const ARENA_COLORS = {
+  // Main arena surfaces
+  floor: "#050b16",
+  walls: "#071525",
+
+  // Glowing details
+  goalRims: "#00dfff",
+  perimeter: "#00dfff",
+  centreMarkings: "#00dfff",
+  centreAccent: "#087bff",
+};
+
+// ==========================================
 // 2D PITCH COLOURS
 // ==========================================
 
@@ -29,27 +45,21 @@ export const PITCH_2D_COLORS = {
 };
 
 // ==========================================
-// 3D PITCH COLOURS
-// ==========================================
-
-export const ARENA_COLORS = {
-  // Main arena surfaces
-  floor: "#050b16",
-  walls: "#071525",
-
-  // Pitch Markings
-  goalRims: "#00dfff",
-  perimeter: "#00dfff",
-  centreMarkings: "#00dfff",
-  centreAccent: "#087bff",
-};
-
-// ==========================================
 // 3D PITCH MATERIAL SETTINGS
 // ==========================================
 
 export const ARENA_MATERIALS = {
-  wallOpacity: 1,
+  // Wall appearance
+  wallOpacity: 0.5,
+  wallMetalness: 0,
+  wallRoughness: 1,
+
+  // Wall fade
+  wallFadeStart: 0.6,
+  wallFadeEnd: 1,
+  wallFadeSmoothness: true,
+
+  // Floor appearance
   floorRoughness: 0.35,
   floorMetalness: 0.65,
 };
