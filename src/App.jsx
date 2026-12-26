@@ -6,7 +6,7 @@ import init, {
   get_replay_frames_data,
 } from "@rlrml/subtr-actor";
 import { getGameFrame } from "./utils/replayHelpers";
-import Pitch from "./Pitch";
+import Pitch from "./components/Pitch2D";
 
 import "./App.css";
 
