@@ -13,14 +13,18 @@ import { ARENA_COLORS, ARENA_MATERIALS } from "./arenaColors";
 
 const EPSILON = 0.001;
 
+// Radius of the rounded upper goal corners.
+const GOAL_CORNER_RADIUS = 120;
+
+// Number of segments used to approximate each curve.
+const GOAL_CURVE_SEGMENTS = 12;
+
 // ==========================================
 // WALL FADE
 // ==========================================
 
-// Calculate transparency based on wall height.
 function getWallOpacity(height) {
   const fadeStart = WALL_HEIGHT * ARENA_MATERIALS.wallFadeStart;
-
   const fadeEnd = WALL_HEIGHT * ARENA_MATERIALS.wallFadeEnd;
 
   const progress = THREE.MathUtils.clamp(
@@ -29,12 +33,88 @@ function getWallOpacity(height) {
     1,
   );
 
-  // Optionally smooth the fade transition.
   const fadeProgress = ARENA_MATERIALS.wallFadeSmoothness
     ? progress * progress * (3 - 2 * progress)
     : progress;
 
   return 1 - fadeProgress;
+}
+
+// ==========================================
+// GOAL OPENING SHAPE
+// ==========================================
+
+// Returns the height of the rounded top edge of the goal opening.
+function getGoalOpeningHeight(x) {
+  const radius = GOAL_CORNER_RADIUS;
+
+  const leftDistance = x + GOAL_HALF_WIDTH;
+  const rightDistance = GOAL_HALF_WIDTH - x;
+
+  if (leftDistance < radius) {
+    return (
+      GOAL_HEIGHT -
+      radius +
+      Math.sqrt(Math.max(0, radius * radius - (radius - leftDistance) ** 2))
+    );
+  }
+
+  if (rightDistance < radius) {
+    return (
+      GOAL_HEIGHT -
+      radius +
+      Math.sqrt(Math.max(0, radius * radius - (radius - rightDistance) ** 2))
+    );
+  }
+
+  return GOAL_HEIGHT;
+}
+
+// ==========================================
+// GOAL BOUNDARIES
+// ==========================================
+
+function addGoalBoundaries(outline) {
+  const result = [];
+  const epsilon = 0.001;
+
+  for (let i = 0; i < outline.length; i++) {
+    const start = outline[i];
+    const end = outline[(i + 1) % outline.length];
+
+    result.push(start);
+
+    const isBackWall =
+      Math.abs(Math.abs(start[1]) - HALF_LENGTH) < epsilon &&
+      Math.abs(Math.abs(end[1]) - HALF_LENGTH) < epsilon;
+
+    if (!isBackWall) continue;
+
+    const dx = end[0] - start[0];
+
+    if (Math.abs(dx) < epsilon) continue;
+
+    const breakpoints = [-GOAL_HALF_WIDTH, GOAL_HALF_WIDTH];
+
+    // Add points along both rounded corners.
+    for (let j = 1; j < GOAL_CURVE_SEGMENTS; j++) {
+      const distance = GOAL_CORNER_RADIUS * (j / GOAL_CURVE_SEGMENTS);
+
+      breakpoints.push(-GOAL_HALF_WIDTH + distance);
+      breakpoints.push(GOAL_HALF_WIDTH - distance);
+    }
+
+    const positions = breakpoints
+      .map((x) => (x - start[0]) / dx)
+      .filter((t) => t > 0 && t < 1)
+      .sort((a, b) => a - b);
+
+    for (const t of positions) {
+      result.push([start[0] + dx * t, start[1] + (end[1] - start[1]) * t]);
+    }
+  }
+
+  return result;
 }
 
 // ==========================================
@@ -64,7 +144,8 @@ function createWallGeometry(outline) {
     };
   }
 
-  function getBottomHeight(start, end) {
+  // Determine the bottom height at both ends of a wall segment.
+  function getBottomHeights(start, end) {
     const middleX = (start[0] + end[0]) / 2;
     const middleZ = (start[1] + end[1]) / 2;
 
@@ -72,7 +153,11 @@ function createWallGeometry(outline) {
       Math.abs(Math.abs(middleZ) - HALF_LENGTH) < EPSILON &&
       Math.abs(middleX) < GOAL_HALF_WIDTH;
 
-    return isGoalOpening ? GOAL_HEIGHT : 0;
+    if (!isGoalOpening) {
+      return [0, 0];
+    }
+
+    return [getGoalOpeningHeight(start[0]), getGoalOpeningHeight(end[0])];
   }
 
   const fadeStart = WALL_HEIGHT * ARENA_MATERIALS.wallFadeStart;
@@ -81,11 +166,11 @@ function createWallGeometry(outline) {
     const start = outline[i];
     const end = outline[(i + 1) % outline.length];
 
-    const bottom = getBottomHeight(start, end);
+    const [bottomStartHeight, bottomEndHeight] = getBottomHeights(start, end);
 
-    const bottomStart = createPoint(start[0], bottom, start[1], 1);
+    const bottomStart = createPoint(start[0], bottomStartHeight, start[1], 1);
 
-    const bottomEnd = createPoint(end[0], bottom, end[1], 1);
+    const bottomEnd = createPoint(end[0], bottomEndHeight, end[1], 1);
 
     const topStart = createPoint(
       start[0],
@@ -101,25 +186,29 @@ function createWallGeometry(outline) {
       getWallOpacity(WALL_HEIGHT),
     );
 
-    // The fade cannot begin below the wall's bottom.
-    const fadeHeight = Math.max(bottom, fadeStart);
+    const fadeHeightStart = Math.max(bottomStartHeight, fadeStart);
+
+    const fadeHeightEnd = Math.max(bottomEndHeight, fadeStart);
 
     const fadeStartStart = createPoint(
       start[0],
-      fadeHeight,
+      fadeHeightStart,
       start[1],
-      getWallOpacity(fadeHeight),
+      getWallOpacity(fadeHeightStart),
     );
 
     const fadeStartEnd = createPoint(
       end[0],
-      fadeHeight,
+      fadeHeightEnd,
       end[1],
-      getWallOpacity(fadeHeight),
+      getWallOpacity(fadeHeightEnd),
     );
 
     // Lower section remains fully opaque.
-    if (fadeHeight > bottom) {
+    if (
+      fadeHeightStart > bottomStartHeight ||
+      fadeHeightEnd > bottomEndHeight
+    ) {
       addQuad(bottomStart, bottomEnd, fadeStartEnd, fadeStartStart);
     }
 
@@ -203,7 +292,10 @@ function createWallMaterial() {
 // ==========================================
 
 export default function ArenaWalls() {
-  const wallGeometry = useMemo(() => createWallGeometry(getArenaOutline()), []);
+  const wallGeometry = useMemo(
+    () => createWallGeometry(addGoalBoundaries(getArenaOutline())),
+    [],
+  );
 
   const wallMaterial = useMemo(() => createWallMaterial(), []);
 

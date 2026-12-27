@@ -14,6 +14,9 @@ const PERIMETER_INSET = 0.998;
 const MARKING_HEIGHT = -4.7;
 const LINE_THICKNESS = 4;
 
+const GOAL_CORNER_RADIUS = 120;
+const GOAL_CURVE_SEGMENTS = 12;
+
 // ==========================================
 // PERIMETER
 // ==========================================
@@ -44,14 +47,57 @@ function createGoalGeometry() {
 
   for (const sign of [-1, 1]) {
     const z = sign * (HALF_LENGTH + 1) * PERIMETER_INSET;
-    const left = -GOAL_HALF_WIDTH * PERIMETER_INSET;
-    const right = GOAL_HALF_WIDTH * PERIMETER_INSET;
 
-    addLine([left, MARKING_HEIGHT, z], [left, GOAL_HEIGHT, z]);
+    const halfWidth = GOAL_HALF_WIDTH * PERIMETER_INSET;
+    const radius = GOAL_CORNER_RADIUS * PERIMETER_INSET;
 
-    addLine([left, GOAL_HEIGHT, z], [right, GOAL_HEIGHT, z]);
+    const left = -halfWidth;
+    const right = halfWidth;
 
-    addLine([right, GOAL_HEIGHT, z], [right, MARKING_HEIGHT, z]);
+    const cornerHeight = GOAL_HEIGHT - radius;
+
+    // Left vertical side.
+    addLine([left, MARKING_HEIGHT, z], [left, cornerHeight, z]);
+
+    // Left rounded corner.
+    let previous = [left, cornerHeight, z];
+
+    for (let i = 1; i <= GOAL_CURVE_SEGMENTS; i++) {
+      const angle = Math.PI - (Math.PI / 2) * (i / GOAL_CURVE_SEGMENTS);
+
+      const next = [
+        left + radius + Math.cos(angle) * radius,
+        cornerHeight + Math.sin(angle) * radius,
+        z,
+      ];
+
+      addLine(previous, next);
+      previous = next;
+    }
+
+    // Straight horizontal crossbar.
+    const rightCurveStart = [right - radius, GOAL_HEIGHT, z];
+
+    addLine(previous, rightCurveStart);
+
+    // Right rounded corner.
+    previous = rightCurveStart;
+
+    for (let i = 1; i <= GOAL_CURVE_SEGMENTS; i++) {
+      const angle = (Math.PI / 2) * (1 - i / GOAL_CURVE_SEGMENTS);
+
+      const next = [
+        right - radius + Math.cos(angle) * radius,
+        cornerHeight + Math.sin(angle) * radius,
+        z,
+      ];
+
+      addLine(previous, next);
+      previous = next;
+    }
+
+    // Right vertical side.
+    addLine(previous, [right, MARKING_HEIGHT, z]);
   }
 
   const geometry = new THREE.BufferGeometry();
