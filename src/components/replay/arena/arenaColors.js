@@ -50,9 +50,9 @@ export const PITCH_2D_COLORS = {
 
 export const ARENA_MATERIALS = {
   // Wall appearance
-  wallOpacity: 0.8,
+  wallOpacity: 0.6,
   wallMetalness: 0,
-  wallRoughness: 1,
+  wallRoughness: 0.5,
 
   // Wall fade
   wallFadeStart: 0.6,
@@ -60,6 +60,6 @@ export const ARENA_MATERIALS = {
   wallFadeSmoothness: true,
 
   // Floor appearance
-  floorRoughness: 0.35,
-  floorMetalness: 0.65,
+  floorRoughness: 1,
+  floorMetalness: 0,
 };

@@ -21,6 +21,7 @@ export default function Pitch3D({
   setBroadcastCamEnabled,
   autoDirectorEnabled,
   setAutoDirectorEnabled,
+  demolishInfos,
 }) {
   return (
     <div
@@ -78,7 +79,7 @@ export default function Pitch3D({
           <Cars
             mode="3d"
             players={frame?.players}
-            demolishInfos={frame?.demolish_infos}
+            demolishInfos={demolishInfos}
             frameIndex={frameIndex}
           />
 

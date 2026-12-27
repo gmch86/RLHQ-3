@@ -33,20 +33,17 @@ export default function Cars({
       })}
 
       {/* 3D demolition effects */}
-      {mode === "3d" && (
-        <>
-          {activeDemolitions
-            .filter((demo) => frameIndex - demo.frame < 36)
-            .map((demo, index) => (
-              <DemolitionExplosion
-                key={`${demo.frame}-${index}`}
-                position={demo.victim_location}
-                frameIndex={frameIndex}
-                demolitionFrame={demo.frame}
-              />
-            ))}
-        </>
-      )}
+      {mode === "3d" &&
+        activeDemolitions
+          .filter((demo) => frameIndex - demo.frame < 36)
+          .map((demo, index) => (
+            <DemolitionExplosion
+              key={`${demo.frame}-${index}`}
+              position={demo.victim_location}
+              frameIndex={frameIndex}
+              demolitionFrame={demo.frame}
+            />
+          ))}
     </>
   );
 }
