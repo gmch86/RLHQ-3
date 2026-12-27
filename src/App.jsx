@@ -4,6 +4,7 @@ import init, {
   get_replay_info,
   get_replay_meta,
   get_replay_frames_data,
+  get_stats_timeline,
 } from "@rlrml/subtr-actor";
 
 import { getInterpolatedGameFrame } from "./utils/replayHelpers";
@@ -17,6 +18,7 @@ function App() {
   const [replayFile, setReplayFile] = useState(null);
   const [replayInfo, setReplayInfo] = useState(null);
   const [replayFrames, setReplayFrames] = useState(null);
+  const [statsTimeline, setStatsTimeline] = useState(null);
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [viewMode, setViewMode] = useState("2D");
@@ -39,6 +41,7 @@ function App() {
       setError("");
       setReplayInfo(null);
       setReplayFrames(null);
+      setStatsTimeline(null);
       setCurrentFrameIndex(0);
       setIsPlaying(false);
       setViewMode("2D");
@@ -61,12 +64,16 @@ function App() {
       const replayInfo = get_replay_info(replayData);
       const replayMeta = get_replay_meta(replayData);
       const replayFrames = get_replay_frames_data(replayData);
+      const statsTimeline = get_stats_timeline(replayData);
 
       setReplayFrames(replayFrames);
+      setStatsTimeline(statsTimeline);
 
+      // TEMPORARY DEBUGGING
       window.replayFrames = replayFrames;
       window.replayMeta = replayMeta;
       window.replayInfo = replayInfo;
+      window.statsTimeline = statsTimeline;
 
       setReplayInfo({
         replayInfo,
@@ -281,6 +288,7 @@ function App() {
 
                 <PlayerStatsPanel
                   replay={replayFrames}
+                  statsTimeline={statsTimeline}
                   frameIndex={recordedFrameIndex}
                 />
               </>
@@ -291,6 +299,7 @@ function App() {
                 setReplayFile(null);
                 setReplayInfo(null);
                 setReplayFrames(null);
+                setStatsTimeline(null);
                 setCurrentFrameIndex(0);
                 setIsPlaying(false);
                 setViewMode("2D");

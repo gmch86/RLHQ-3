@@ -4,17 +4,32 @@ import {
   getTeamGoals,
 } from "../../../utils/replayHelpers";
 
+import { getPlayerTimelineStat } from "../../../utils/player/playerStats";
+
 // TEMPORARY DEBUGGING
 if (typeof window !== "undefined") {
   window.getPlayerStats = getPlayerStats;
 }
 
-export default function PlayerStatsPanel({ replay, frameIndex }) {
+const accumulationStatLabels = [
+  ["Boost collected", "boost_collected"],
+  ["Boost overfill", "boost_overfill"],
+  ["Boost stolen", "boost_stolen"],
+  ["Boost used", "boost_used"],
+  ["Boost used airborne", "boost_used_airborne"],
+  ["Boost used grounded", "boost_used_grounded"],
+  ["Boost used supersonic", "boost_used_supersonic"],
+];
+
+export default function PlayerStatsPanel({
+  replay,
+  statsTimeline,
+  frameIndex,
+}) {
   if (!replay || frameIndex == null) return null;
 
   const players = getPlayers(replay);
 
-  // Current team scores at this replay frame.
   const blueScore = getTeamGoals(replay, 0, frameIndex);
   const orangeScore = getTeamGoals(replay, 1, frameIndex);
 
@@ -114,6 +129,24 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
     borderBottom: "1px solid #1f2937",
   };
 
+  const getAccumulationValue = (stats, quantity) => {
+    if (!statsTimeline || !stats.identity) return null;
+
+    return getPlayerTimelineStat(
+      statsTimeline,
+      stats.identity,
+      quantity,
+      frameIndex,
+    );
+  };
+
+  // Convert Rocket League boost units (0–255) into percentage equivalents.
+  const formatAccumulationValue = (value) => {
+    if (value == null || !Number.isFinite(Number(value))) return "—";
+
+    return `${((Number(value) / 255) * 100).toFixed(1)}`;
+  };
+
   const renderPlayer = (stats, colour) => (
     <div key={stats.key} style={cardStyle(colour)}>
       <div
@@ -138,7 +171,7 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
       </div>
 
       {[
-        ["Boost", Math.round((stats.boost / 255) * 100)],
+        ["Boost", `${Math.round((stats.boost / 255) * 100)}`],
         [
           "Average speed",
           stats.averageSpeedKmh == null
@@ -160,6 +193,36 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
           <strong>{value ?? "—"}</strong>
         </div>
       ))}
+
+      {statsTimeline && (
+        <>
+          <div
+            style={{
+              marginTop: "12px",
+              marginBottom: "4px",
+              paddingBottom: "5px",
+              borderBottom: "1px solid #374151",
+              color: "#9ca3af",
+              fontSize: "11px",
+              fontWeight: "bold",
+              letterSpacing: "0.8px",
+            }}
+          >
+            ACCUMULATED BOOST STATISTICS
+          </div>
+
+          {accumulationStatLabels.map(([label, quantity]) => {
+            const value = getAccumulationValue(stats, quantity);
+
+            return (
+              <div key={quantity} style={statStyle}>
+                <span style={{ color: "#9ca3af" }}>{label}</span>
+                <strong>{formatAccumulationValue(value)}</strong>
+              </div>
+            );
+          })}
+        </>
+      )}
     </div>
   );
 

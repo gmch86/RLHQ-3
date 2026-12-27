@@ -6,6 +6,7 @@ import {
   getPlayerName,
   getPlayerTeam,
   getPlayerMatchData,
+  identitiesMatch,
 } from "./playerIdentity";
 
 import {
@@ -98,13 +99,102 @@ export function getPlayerAverageSpeedKmh(player, frameIndex) {
     }
 
     totalSpeed += Math.hypot(velocity.x, velocity.y, velocity.z);
-
     validFrameCount++;
   }
 
   if (validFrameCount === 0) return null;
 
   return (totalSpeed / validFrameCount) * 0.036;
+}
+
+// ==========================================
+// ACCUMULATION STATISTICS
+// ==========================================
+
+/**
+ * Finds an accumulation track for a player and statistic.
+ *
+ * Uses identitiesMatch() to support different platform identity
+ * structures, including nested PlayStation and Steam identities.
+ */
+export function getPlayerStatTrack(statsTimeline, playerIdentity, quantity) {
+  if (
+    !Array.isArray(statsTimeline?.accumulation_tracks) ||
+    !playerIdentity ||
+    !quantity
+  ) {
+    return null;
+  }
+
+  return (
+    statsTimeline.accumulation_tracks.find((track) => {
+      if (track.quantity !== quantity || !track.player_id) {
+        return false;
+      }
+
+      return identitiesMatch(playerIdentity, track.player_id);
+    }) ?? null
+  );
+}
+
+/**
+ * Gets the latest accumulated statistic at or before a given frame.
+ */
+export function getPlayerTimelineStat(
+  statsTimeline,
+  playerIdentity,
+  quantity,
+  frameIndex,
+) {
+  if (!Number.isFinite(frameIndex)) return null;
+
+  const track = getPlayerStatTrack(statsTimeline, playerIdentity, quantity);
+
+  if (!track?.points?.length) return null;
+
+  let value = null;
+
+  for (const point of track.points) {
+    if (point.frame > frameIndex) break;
+
+    value = point.value;
+  }
+
+  return value;
+}
+
+/**
+ * Gets the final accumulated value of a player's statistic.
+ */
+export function getPlayerFinalStat(statsTimeline, playerIdentity, quantity) {
+  const track = getPlayerStatTrack(statsTimeline, playerIdentity, quantity);
+
+  if (!track?.points?.length) return null;
+
+  return track.points[track.points.length - 1].value;
+}
+
+/**
+ * Gets all final accumulation statistics for a player.
+ */
+export function getPlayerAccumulationStats(statsTimeline, playerIdentity) {
+  if (!Array.isArray(statsTimeline?.accumulation_tracks) || !playerIdentity) {
+    return {};
+  }
+
+  const stats = {};
+
+  for (const track of statsTimeline.accumulation_tracks) {
+    if (!identitiesMatch(playerIdentity, track.player_id)) {
+      continue;
+    }
+
+    const lastPoint = track.points?.[track.points.length - 1];
+
+    stats[track.quantity] = lastPoint?.value ?? null;
+  }
+
+  return stats;
 }
 
 // ==========================================
@@ -119,7 +209,6 @@ export function getPlayerStats(replay, player, frameIndex) {
   if (!frame?.Data?.rigid_body) return null;
 
   const liveStats = getPlayerLiveStats(replay, player, frameIndex);
-
   const demolitionStats = getPlayerDemolitionStats(replay, player, frameIndex);
 
   return {
