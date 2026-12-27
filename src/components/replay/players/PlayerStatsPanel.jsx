@@ -1,4 +1,8 @@
-import { getPlayers, getPlayerStats } from "../../../utils/replayHelpers";
+import {
+  getPlayers,
+  getPlayerStats,
+  getTeamGoals,
+} from "../../../utils/replayHelpers";
 
 // TEMPORARY DEBUGGING
 if (typeof window !== "undefined") {
@@ -9,6 +13,10 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
   if (!replay || frameIndex == null) return null;
 
   const players = getPlayers(replay);
+
+  // Current team scores at this replay frame.
+  const blueScore = getTeamGoals(replay, 0, frameIndex);
+  const orangeScore = getTeamGoals(replay, 1, frameIndex);
 
   const bluePlayers = [];
   const orangePlayers = [];
@@ -32,6 +40,35 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
     background: "#080e19",
     color: "white",
     fontFamily: "Arial, sans-serif",
+  };
+
+  const scoreboardStyle = {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "20px",
+    background: "#111827",
+    borderRadius: "10px",
+    marginBottom: "16px",
+  };
+
+  const scoreTeamStyle = (colour) => ({
+    flex: 1,
+    textAlign: "center",
+    color: colour,
+  });
+
+  const scoreNumberStyle = {
+    fontSize: "42px",
+    fontWeight: "bold",
+    lineHeight: 1.2,
+  };
+
+  const scoreLabelStyle = {
+    fontSize: "13px",
+    fontWeight: "bold",
+    letterSpacing: "1px",
+    marginBottom: "8px",
   };
 
   const teamSectionStyle = (colour) => ({
@@ -102,6 +139,12 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
 
       {[
         ["Boost", Math.round((stats.boost / 255) * 100)],
+        [
+          "Average speed",
+          stats.averageSpeedKmh == null
+            ? "—"
+            : `${stats.averageSpeedKmh.toFixed(1)} km/h`,
+        ],
         ["Goals", stats.goals],
         ["Assists", stats.assists],
         ["Saves", stats.saves],
@@ -122,6 +165,29 @@ export default function PlayerStatsPanel({ replay, frameIndex }) {
 
   return (
     <div style={panelStyle}>
+      {/* SCOREBOARD */}
+      <div style={scoreboardStyle}>
+        <div style={scoreTeamStyle("#60a5fa")}>
+          <div style={scoreLabelStyle}>BLUE</div>
+          <div style={scoreNumberStyle}>{blueScore}</div>
+        </div>
+
+        <div
+          style={{
+            color: "#6b7280",
+            fontSize: "18px",
+            fontWeight: "bold",
+          }}
+        >
+          :
+        </div>
+
+        <div style={scoreTeamStyle("#fb923c")}>
+          <div style={scoreLabelStyle}>ORANGE</div>
+          <div style={scoreNumberStyle}>{orangeScore}</div>
+        </div>
+      </div>
+
       {/* Orange team */}
       <div style={teamSectionStyle("#f97316")}>
         <div style={teamHeaderStyle("#fb923c")}>

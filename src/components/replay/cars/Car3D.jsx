@@ -20,18 +20,21 @@ export default function Car3D({ player }) {
   const HEIGHT_OFFSET = 20.75;
 
   return (
-    <group position={[x, z, y]} quaternion={quaternion}>
-      {/* Car model */}
-      <group position={[FORWARD_OFFSET, HEIGHT_OFFSET, 0]} scale={1.5}>
-        <OctaneModel team={player.team} />
+    // This group follows the car's position only.
+    <group position={[x, z, y]}>
+      {/* Car model: inherits the car's rotation */}
+      <group quaternion={quaternion}>
+        <group position={[FORWARD_OFFSET, HEIGHT_OFFSET, 0]} scale={1.5}>
+          <OctaneModel team={player.team} />
+        </group>
       </group>
 
-      {/* Player name and boost display */}
+      {/* Label: follows position, but not car rotation */}
       <PlayerLabel
         mode="3d"
         name={player.name}
         boost={player.boost}
-        offsetX={FORWARD_OFFSET}
+        offsetX={0}
         offsetY={HEIGHT_OFFSET + 150}
         offsetZ={0}
         nameSize={60}
